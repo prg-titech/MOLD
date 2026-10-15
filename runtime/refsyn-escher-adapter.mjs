@@ -48,7 +48,13 @@ const isIntType = (type) =>
 const isBoolType = (type) =>
   type.kind === "apply" && type.constructor.name === "Bool" && type.params.length === 0;
 
+// JS identifiers may be non-ASCII, so a parameter name taken from the user's method is kept as is.
+const isJsIdentifier = (raw) => /^[\p{ID_Start}$_][\p{ID_Continue}$\u200C\u200D]*$/u.test(raw);
+
 const sanitizeJsIdentifier = (raw) => {
+  if (isJsIdentifier(raw)) {
+    return raw;
+  }
   let out = "";
   for (const ch of raw) {
     out += /[A-Za-z0-9_$]/.test(ch) ? ch : "_";
@@ -75,12 +81,38 @@ const isValidJsField = (raw) => /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(raw);
 const fieldAccess = (baseExpr, field) =>
   isValidJsField(field) ? `(${baseExpr}).${field}` : `(${baseExpr})[${JSON.stringify(field)}]`;
 
+// escher-ts reads an undefined or absent reference or integer field as the error value, so the
+// emitted read throws there instead of passing undefined on; a null receiver throws by itself.
+const readDefined = "((__refsynValue) => { if (__refsynValue === undefined) { throw new TypeError(\"refsyn: read of an undefined field\"); } return __refsynValue; })";
+const definedAccess = (baseExpr, field) => `${readDefined}(${fieldAccess(baseExpr, field)})`;
+// A Bool field holds a boolean in every demonstration; any other value, undefined and null
+// included, has no counterpart in escher-ts, so the read fails instead of being taken as false.
+const readBoolean = "((__refsynValue) => { if (typeof __refsynValue !== \"boolean\") { throw new TypeError(\"refsyn: a boolean field holds no boolean\"); } return __refsynValue; })";
+// Traversals fail on a revisited object, as escher-ts does, so that a cyclic heap cannot hang.
+const visit = (what) =>
+  `if (__refsynSeen.has(__refsynCur)) { throw new RangeError("refsyn: ${what} met a cycle"); } __refsynSeen.add(__refsynCur);`;
+
 const memberCall = (baseExpr, methodName, args) => {
   const receiver = baseExpr === "this" ? "this" : `(${baseExpr})`;
   return `${receiver}.${methodName}(${args.join(", ")})`;
 };
 
 const capitalize = (text) => (text.length === 0 ? text : text[0].toUpperCase() + text.slice(1));
+
+// escher-ts skips a generated field accessor whose name is already taken, so a collision would
+// make one field's component stand for another's; such tasks are refused before synthesis.
+const assertDistinctFieldComponents = (rawTask) => {
+  const meta = rawTask.refsynMeta ?? {};
+  const taken = new Set([rawTask.name, ...(rawTask.components ?? []).map((c) => c.name)]);
+  for (const field of [...(meta.valueFields ?? []), ...(meta.pointerFields ?? []), ...(meta.boolFields ?? [])]) {
+    for (const name of [`${field}Of`, `has${capitalize(field)}`]) {
+      if (taken.has(name)) {
+        throw new Error(`field accessor '${name}' for field '${field}' collides with another component`);
+      }
+      taken.add(name);
+    }
+  }
+};
 
 const inferReturnKind = (returnType) => {
   if (isRefType(returnType)) {
@@ -105,6 +137,21 @@ const createCompileContext = (rawTask, job) => {
     throw new Error(`receiver input '${meta.thisRefName}' is missing from synthesized signature`);
   }
 
+  // Duplicate parameters are a syntax error, so names kept as written are reserved first and a
+  // replacement name is numbered until it is unused.
+  const bases = meta.explicitArgs.map((arg, index) => resolveParamName(arg.name, index));
+  const reserved = new Set(bases.filter((base, index) => base === meta.explicitArgs[index].name));
+  const taken = new Set();
+  const uniqueName = (base, index) => {
+    let unique = base;
+    if (base !== meta.explicitArgs[index].name || taken.has(base)) {
+      for (let suffix = 1; reserved.has(unique) || taken.has(unique); suffix += 1) {
+        unique = `${base}_${suffix}`;
+      }
+    }
+    taken.add(unique);
+    return unique;
+  };
   const explicitArgs = meta.explicitArgs.map((arg, index) => {
     const inputIndex = job.inputNames.indexOf(arg.name);
     if (inputIndex < 0) {
@@ -112,7 +159,7 @@ const createCompileContext = (rawTask, job) => {
     }
     return {
       rawName: arg.name,
-      paramName: resolveParamName(arg.name, index),
+      paramName: uniqueName(bases[index], index),
       taskType: arg.taskType,
       inputIndex,
     };
@@ -137,6 +184,7 @@ const createCompileContext = (rawTask, job) => {
     heapNames,
     valueFields: new Set(meta.valueFields ?? []),
     pointerFields: new Set(meta.pointerFields ?? []),
+    boolFields: new Set(meta.boolFields ?? []),
     pointerFieldByHeapName,
     valueFieldByHeapName,
     primaryValueField: meta.valueFields?.[0] ?? null,
@@ -198,31 +246,78 @@ const compileVar = (name, ctx) => {
 };
 
 const compileAutoFieldComponent = (name, args, ctx) => {
+  for (const field of ctx.boolFields) {
+    if (name === `${field}Of` || name === `has${capitalize(field)}`) {
+      if (args.length < 2) {
+        throw new Error(`${name} expects receiver + heap args`);
+      }
+      const base = compileExpr(args[0], ctx);
+      // escher-ts keeps the boolean in the slot: reading fails on undefined or absent, while the
+      // test answers false there, as for an integer field.
+      return name === `${field}Of`
+        ? { code: `${readBoolean}(${fieldAccess(base.code, field)})`, kind: "bool" }
+        : { code: `(${fieldAccess(base.code, field)} !== undefined)`, kind: "bool" };
+    }
+  }
   for (const field of [...ctx.valueFields, ...ctx.pointerFields]) {
     if (name === `${field}Of`) {
       if (args.length < 2) {
         throw new Error(`${name} expects receiver + heap args`);
       }
-      const base = compileExpr(args[0], ctx);
-      const access = fieldAccess(base.code, field);
-      if (ctx.pointerFields.has(field)) {
-        return { code: access, kind: "object" };
+      // A value field's slot only names the object, so in escher-ts it compares and tests like the
+      // object itself; only loadInt gives it the meaning of the field, see compileValueFieldRead.
+      if (!ctx.pointerFields.has(field)) {
+        throw new Error(`${name} is only supported as the reference read by loadInt`);
       }
-      return { code: access, kind: "valueFieldAccess" };
+      const base = compileExpr(args[0], ctx);
+      return { code: definedAccess(base.code, field), kind: "object" };
     }
     if (name === `has${capitalize(field)}`) {
       if (args.length < 2) {
         throw new Error(`${name} expects receiver + heap args`);
       }
       const base = compileExpr(args[0], ctx);
-      const access = fieldAccess(base.code, field);
       if (ctx.pointerFields.has(field)) {
-        return { code: `${access} !== null`, kind: "bool" };
+        return { code: `(${definedAccess(base.code, field)} !== null)`, kind: "bool" };
       }
-      return { code: `${access} !== undefined`, kind: "bool" };
+      // As with loadInt, the value heap passed last decides which field is tested.
+      const tested = ctx.valueFieldByHeapName.get(variableNameFromTerm(args[2]));
+      if (tested === undefined) {
+        throw new Error(`${name} must test the heap of a value field`);
+      }
+      return { code: `(${fieldAccess(base.code, tested)} !== undefined)`, kind: "bool" };
     }
   }
   return null;
+};
+
+// Every value field's slot holds the index of its own object, and the heap passed to loadInt
+// decides which field is read: loadInt(valHeap, keyOf(o, ...)) is o.val, not o.key.
+const compileValueFieldRead = (heapTerm, slotTerm, ctx) => {
+  const heapName = variableNameFromTerm(heapTerm);
+  const field = heapName === null ? undefined : ctx.valueFieldByHeapName.get(heapName);
+  if (field === undefined) {
+    throw new Error("loadInt must read the heap of a value field");
+  }
+  const owner =
+    slotTerm?.kind === "component" &&
+    [...ctx.valueFields].some((valueField) => slotTerm.name === `${valueField}Of`) &&
+    slotTerm.args.length >= 2
+      ? compileExpr(slotTerm.args[0], ctx)
+      : null;
+  if (owner === null || owner.kind !== "object") {
+    throw new Error("loadInt is only supported on a value field reference of an object");
+  }
+  // The reference component fails unless the field of its own heap argument is defined, even
+  // when loadInt then reads another field; the emitted code checks both.
+  const checked = slotTerm.args[2] === undefined ? field : ctx.valueFieldByHeapName.get(variableNameFromTerm(slotTerm.args[2]));
+  if (checked === undefined) {
+    throw new Error(`${slotTerm.name} must name the heap of a value field`);
+  }
+  if (checked === field) {
+    return definedAccess(owner.code, field);
+  }
+  return `((__refsynOwner) => { ${definedAccess("__refsynOwner", checked)}; return ${definedAccess("__refsynOwner", field)}; })(${owner.code})`;
 };
 
 const compileRecursiveCall = (args, ctx) => {
@@ -258,8 +353,6 @@ const compileComponent = (name, args, ctx) => {
   }
 
   switch (name) {
-    // Generated traversal helpers currently assume acyclic pointer structures.
-    // Cycle-safe execution is not implemented in the emitted JS yet.
     case "nthNextRef": {
       if (args.length !== 4) {
         throw new Error("nthNextRef expects 4 args");
@@ -273,7 +366,8 @@ const compileComponent = (name, args, ctx) => {
       return {
         code:
           `(() => { let __refsynCur = ${base.code}; let __refsynSteps = ${steps.code}; ` +
-          `while (__refsynSteps > 0 && __refsynCur !== null) { __refsynCur = ${fieldAccess("__refsynCur", fieldName)}; __refsynSteps -= 1; } ` +
+          'if (!Number.isInteger(__refsynSteps) || __refsynSteps < 0) { throw new RangeError("refsyn: nthNextRef needs a non-negative step count"); } ' +
+          `while (__refsynSteps > 0 && __refsynCur !== null) { __refsynCur = ${definedAccess("__refsynCur", fieldName)}; __refsynSteps -= 1; } ` +
           "return __refsynCur; })()",
         kind: "object",
       };
@@ -291,9 +385,10 @@ const compileComponent = (name, args, ctx) => {
       const target = compileExpr(args[4], ctx);
       return {
         code:
-          `(() => { let __refsynCur = ${base.code}; const __refsynTarget = ${target.code}; ` +
-          `while (__refsynCur !== null) { if (${fieldAccess("__refsynCur", valueField)} === __refsynTarget) { return __refsynCur; } ` +
-          `__refsynCur = ${fieldAccess("__refsynCur", pointerField)}; } return null; })()`,
+          `(() => { let __refsynCur = ${base.code}; const __refsynTarget = ${target.code}; const __refsynSeen = new Set(); ` +
+          `while (__refsynCur !== null) { ${visit("findByValueRef")} ` +
+          `if (${fieldAccess("__refsynCur", valueField)} === __refsynTarget) { return __refsynCur; } ` +
+          `__refsynCur = ${definedAccess("__refsynCur", pointerField)}; } return null; })()`,
         kind: "object",
       };
     }
@@ -308,9 +403,10 @@ const compileComponent = (name, args, ctx) => {
       const base = compileExpr(args[0], ctx);
       return {
         code:
-          `(() => { let __refsynCur = ${base.code}; ` +
-          `while (__refsynCur !== null && ${fieldAccess("__refsynCur", fieldName)} !== null) { __refsynCur = ${fieldAccess("__refsynCur", fieldName)}; } ` +
-          "return __refsynCur; })()",
+          `(() => { let __refsynCur = ${base.code}; const __refsynSeen = new Set(); ` +
+          `while (__refsynCur !== null) { ${visit("last_ptr")} ` +
+          `const __refsynNext = ${definedAccess("__refsynCur", fieldName)}; if (__refsynNext === null) { return __refsynCur; } __refsynCur = __refsynNext; } ` +
+          "return null; })()",
         kind: "object",
       };
     }
@@ -323,12 +419,13 @@ const compileComponent = (name, args, ctx) => {
         throw new Error("penultimateRef requires at least one pointer field");
       }
       const base = compileExpr(args[0], ctx);
-      const nextAccess = fieldAccess("__refsynCur", fieldName);
       return {
         code:
-          `(() => { let __refsynCur = ${base.code}; ` +
-          `while (__refsynCur !== null && ${nextAccess} !== null && ${fieldAccess(nextAccess, fieldName)} !== null) { __refsynCur = ${nextAccess}; } ` +
-          `return (__refsynCur === null || ${nextAccess} === null) ? null : __refsynCur; })()`,
+          `(() => { let __refsynCur = ${base.code}; const __refsynSeen = new Set(); ` +
+          `while (__refsynCur !== null) { ${visit("penultimateRef")} ` +
+          `const __refsynNext = ${definedAccess("__refsynCur", fieldName)}; if (__refsynNext === null) { return null; } ` +
+          `if (${definedAccess("__refsynNext", fieldName)} === null) { return __refsynCur; } __refsynCur = __refsynNext; } ` +
+          "return null; })()",
         kind: "object",
       };
     }
@@ -336,18 +433,14 @@ const compileComponent = (name, args, ctx) => {
       if (args.length !== 2) {
         throw new Error("loadInt expects 2 args");
       }
-      const refExpr = compileExpr(args[1], ctx);
-      if (refExpr.kind !== "valueFieldAccess") {
-        throw new Error("loadInt is only supported on valueOf(...) expressions in refsyn codegen");
-      }
-      return { code: refExpr.code, kind: "int" };
+      return { code: compileValueFieldRead(args[0], args[1], ctx), kind: "int" };
     }
     case "isNull": {
       if (args.length !== 1) {
         throw new Error("isNull expects 1 arg");
       }
       const value = compileExpr(args[0], ctx);
-      return { code: `${value.code} === null`, kind: "bool" };
+      return { code: `(${value.code} === null)`, kind: "bool" };
     }
     case "equal": {
       if (args.length !== 2) {
@@ -355,7 +448,7 @@ const compileComponent = (name, args, ctx) => {
       }
       const left = compileExpr(args[0], ctx);
       const right = compileExpr(args[1], ctx);
-      return { code: `${left.code} === ${right.code}`, kind: "bool" };
+      return { code: `(${left.code} === ${right.code})`, kind: "bool" };
     }
     case "and": {
       if (args.length !== 2) {
@@ -363,7 +456,8 @@ const compileComponent = (name, args, ctx) => {
       }
       const left = compileExpr(args[0], ctx);
       const right = compileExpr(args[1], ctx);
-      return { code: `${left.code} && ${right.code}`, kind: "bool" };
+      // escher-ts evaluates both operands (an error in either fails), so JS must not short-circuit.
+      return { code: `((__refsynLeft, __refsynRight) => __refsynLeft && __refsynRight)(${left.code}, ${right.code})`, kind: "bool" };
     }
     case "or": {
       if (args.length !== 2) {
@@ -371,7 +465,7 @@ const compileComponent = (name, args, ctx) => {
       }
       const left = compileExpr(args[0], ctx);
       const right = compileExpr(args[1], ctx);
-      return { code: `${left.code} || ${right.code}`, kind: "bool" };
+      return { code: `((__refsynLeft, __refsynRight) => __refsynLeft || __refsynRight)(${left.code}, ${right.code})`, kind: "bool" };
     }
     case "not": {
       if (args.length !== 1) {
@@ -385,28 +479,28 @@ const compileComponent = (name, args, ctx) => {
         throw new Error("isZero expects 1 arg");
       }
       const value = compileExpr(args[0], ctx);
-      return { code: `${value.code} === 0`, kind: "bool" };
+      return { code: `(${value.code} === 0)`, kind: "bool" };
     }
     case "isNonNeg": {
       if (args.length !== 1) {
         throw new Error("isNonNeg expects 1 arg");
       }
       const value = compileExpr(args[0], ctx);
-      return { code: `${value.code} >= 0`, kind: "bool" };
+      return { code: `(${value.code} >= 0)`, kind: "bool" };
     }
     case "inc": {
       if (args.length !== 1) {
         throw new Error("inc expects 1 arg");
       }
       const value = compileExpr(args[0], ctx);
-      return { code: `${value.code} + 1`, kind: "int" };
+      return { code: `(${value.code} + 1)`, kind: "int" };
     }
     case "dec": {
       if (args.length !== 1) {
         throw new Error("dec expects 1 arg");
       }
       const value = compileExpr(args[0], ctx);
-      return { code: `${value.code} - 1`, kind: "int" };
+      return { code: `(${value.code} - 1)`, kind: "int" };
     }
     case "neg": {
       if (args.length !== 1) {
@@ -421,7 +515,7 @@ const compileComponent = (name, args, ctx) => {
       }
       const left = compileExpr(args[0], ctx);
       const right = compileExpr(args[1], ctx);
-      return { code: `${left.code} + ${right.code}`, kind: "int" };
+      return { code: `(${left.code} + ${right.code})`, kind: "int" };
     }
     case "zero":
       return { code: "0", kind: "int" };
@@ -435,13 +529,14 @@ const compileComponent = (name, args, ctx) => {
       }
       const left = compileExpr(args[0], ctx);
       const right = compileExpr(args[1], ctx);
-      return { code: `${left.code} <= ${right.code}`, kind: "bool" };
+      return { code: `(${left.code} <= ${right.code})`, kind: "bool" };
     }
     default:
       throw new Error(`unsupported component '${name}' in refsyn adapter codegen`);
   }
 };
 
+// Every operator result is parenthesized, so a translated subterm keeps its meaning wherever it is placed.
 const compileExpr = (term, ctx) => {
   switch (term.kind) {
     case "var":
@@ -485,6 +580,7 @@ export const runRefsynTasks = (rawTasks, options = {}) => {
   return rawTasks.map((rawTask) => {
     const taskName = rawTask.name ?? "synthesized";
     try {
+      assertDistinctFieldComponents(rawTask);
       const spec = parseJsonSynthesisSpec(JSON.stringify(rawTask));
       const job = prepareJsonSynthesisJob(spec);
       const synth = new AscendRecSynthesizer({
@@ -522,16 +618,7 @@ export const runRefsynTasks = (rawTasks, options = {}) => {
         result.program.body,
       );
 
-      let compiledJs = null;
-      try {
-        compiledJs = compileRefsynMethod(rawTask, job, result.program.body);
-      } catch (compileError) {
-        if (!options.quiet) {
-          const message =
-            compileError instanceof Error ? compileError.message : String(compileError);
-          console.error(`refsyn adapter codegen skipped for '${taskName}': ${message}`);
-        }
-      }
+      const compiledJs = compileRefsynMethod(rawTask, job, result.program.body);
 
       return {
         name: taskName,
@@ -573,7 +660,7 @@ export const applyRefsynTaskOutcomes = (response, outcomes) => {
       error: outcome.error,
     });
 
-    if (typeof outcome.compiled_js === "string" && outcome.compiled_js.length > 0) {
+    if (outcome.success && typeof outcome.compiled_js === "string" && outcome.compiled_js.length > 0) {
       response.code.push(outcome.compiled_js);
       response.individual_codes.push(`${outcome.name}: ${outcome.compiled_js}`);
       continue;
@@ -596,3 +683,5 @@ export const applyRefsynTaskOutcomes = (response, outcomes) => {
 
   response.escher_results = merged;
 };
+
+export { compileRefsynMethod };
