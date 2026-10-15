@@ -36,24 +36,52 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
 
+      # Must match the wasm-bindgen version in Cargo.lock.
       - name: Install wasm-bindgen
         run: cargo install wasm-bindgen-cli --version 0.2.114 --locked
 
-      - name: Install and build escher-ts
+      - name: Install, build and test escher-ts
         run: |
           pnpm install --frozen-lockfile
           pnpm build
+          pnpm test:run
         working-directory: external/escher-ts
 
+      - name: Rust format
+        run: cargo fmt --check
+
+      - name: Rust lint
+        run: cargo clippy --all-targets --all-features -- -D warnings
+
+      # Includes the native path, which runs the built escher-ts and the whole-method validator.
       - name: Verify Rust tests
-        run: cargo test
+        run: cargo test --locked
+
+      - name: Runtime tests
+        run: node --test runtime/*.test.mjs
 
       - name: Build MOLD WebAssembly
         run: node web/scripts/build-wasm.mjs
 
+      - name: Web tests
+        run: |
+          npm ci
+          npm test
+        working-directory: web
+
       - name: Install Kanon dependencies
-        run: npm install
+        run: |
+          npm install
+          npm install --ignore-scripts --prefix external/escodegen
+        working-directory: Kanon
+
+      # Capture, reflection and graph-matching tests; the validation test runs this
+      # repository's scripts/validate_method.mjs. testize-argument-overlay is left out as
+      # in upstream Kanon: its helpers were never committed there.
+      - name: Kanon tests
+        run: npx jest --testPathIgnorePatterns external testize-argument-overlay
         working-directory: Kanon
 
       - name: Bundle MOLD runtime into Kanon
