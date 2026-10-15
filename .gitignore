@@ -1,5 +1,6 @@
 /target/
 /web/pkg/
+/web/dist/
 .DS_Store
 node_modules/
 /Kanon/build/
