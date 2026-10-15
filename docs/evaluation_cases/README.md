@@ -141,7 +141,7 @@ Browser: headless Google Chrome 155. In an embedded Chromium-based browser where
 
 ## Reproducing
 
-From the repository root, after building escher-ts (README, section 3):
+From the repository root, after building escher-ts ([build instructions](../../README.md#ローカルでの実行)):
 
     sh scripts/evaluation/reproduce.sh [outDir]
 

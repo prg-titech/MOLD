@@ -1,6 +1,6 @@
 # Test index
 
-An index of the existing checks, taken over from RefSyn `86872f9` with the code. It says what each suite checks; it is not a specification of the paper or a test report. Passing these tests shows agreement on the listed demonstrations and inputs only, not correctness on inputs that were not tried. Commands are in the [README](../README.md#4-tests).
+An index of the existing checks, taken over from RefSyn `86872f9` with the code. It says what each suite checks; it is not a specification of the paper or a test report. Passing these tests shows agreement on the listed demonstrations and inputs only, not correctness on inputs that were not tried. Commands are in the [README](../README.md#テスト).
 
 ## Setup notes
 
