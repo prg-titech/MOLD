@@ -1,0 +1,188 @@
+{
+  "side": "mold",
+  "method": "popBack",
+  "tasks": [
+    "popBack_h0"
+  ],
+  "config": {
+    "maxCost": 32,
+    "timeoutMs": 15000,
+    "searchSizeFactor": 3,
+    "repetitions": 10,
+    "translation": false
+  },
+  "node": "v22.17.0",
+  "solved_repetitions": 10,
+  "method_total_ms": {
+    "median": 0.911,
+    "min": 0.548,
+    "max": 4.439
+  },
+  "method_search_ms": {
+    "median": 0.714,
+    "min": 0.468,
+    "max": 3.341
+  },
+  "repetitions": [
+    {
+      "repetition": 1,
+      "all_solved": true,
+      "method_total_ms": 4.439,
+      "method_search_ms": 3.341,
+      "tasks": [
+        {
+          "task": "popBack_h0",
+          "prepare_ms": 1.097,
+          "search_ms": 3.341,
+          "total_ms": 4.439,
+          "success": true,
+          "term": "penultimateRef(@thisRef, @nextHeap)"
+        }
+      ]
+    },
+    {
+      "repetition": 2,
+      "all_solved": true,
+      "method_total_ms": 1.509,
+      "method_search_ms": 1.297,
+      "tasks": [
+        {
+          "task": "popBack_h0",
+          "prepare_ms": 0.211,
+          "search_ms": 1.297,
+          "total_ms": 1.509,
+          "success": true,
+          "term": "penultimateRef(@thisRef, @nextHeap)"
+        }
+      ]
+    },
+    {
+      "repetition": 3,
+      "all_solved": true,
+      "method_total_ms": 0.903,
+      "method_search_ms": 0.75,
+      "tasks": [
+        {
+          "task": "popBack_h0",
+          "prepare_ms": 0.152,
+          "search_ms": 0.75,
+          "total_ms": 0.903,
+          "success": true,
+          "term": "penultimateRef(@thisRef, @nextHeap)"
+        }
+      ]
+    },
+    {
+      "repetition": 4,
+      "all_solved": true,
+      "method_total_ms": 0.969,
+      "method_search_ms": 0.785,
+      "tasks": [
+        {
+          "task": "popBack_h0",
+          "prepare_ms": 0.184,
+          "search_ms": 0.785,
+          "total_ms": 0.969,
+          "success": true,
+          "term": "penultimateRef(@thisRef, @nextHeap)"
+        }
+      ]
+    },
+    {
+      "repetition": 5,
+      "all_solved": true,
+      "method_total_ms": 0.951,
+      "method_search_ms": 0.711,
+      "tasks": [
+        {
+          "task": "popBack_h0",
+          "prepare_ms": 0.24,
+          "search_ms": 0.711,
+          "total_ms": 0.951,
+          "success": true,
+          "term": "penultimateRef(@thisRef, @nextHeap)"
+        }
+      ]
+    },
+    {
+      "repetition": 6,
+      "all_solved": true,
+      "method_total_ms": 0.918,
+      "method_search_ms": 0.716,
+      "tasks": [
+        {
+          "task": "popBack_h0",
+          "prepare_ms": 0.202,
+          "search_ms": 0.716,
+          "total_ms": 0.918,
+          "success": true,
+          "term": "penultimateRef(@thisRef, @nextHeap)"
+        }
+      ]
+    },
+    {
+      "repetition": 7,
+      "all_solved": true,
+      "method_total_ms": 0.687,
+      "method_search_ms": 0.52,
+      "tasks": [
+        {
+          "task": "popBack_h0",
+          "prepare_ms": 0.167,
+          "search_ms": 0.52,
+          "total_ms": 0.687,
+          "success": true,
+          "term": "penultimateRef(@thisRef, @nextHeap)"
+        }
+      ]
+    },
+    {
+      "repetition": 8,
+      "all_solved": true,
+      "method_total_ms": 0.616,
+      "method_search_ms": 0.473,
+      "tasks": [
+        {
+          "task": "popBack_h0",
+          "prepare_ms": 0.142,
+          "search_ms": 0.473,
+          "total_ms": 0.616,
+          "success": true,
+          "term": "penultimateRef(@thisRef, @nextHeap)"
+        }
+      ]
+    },
+    {
+      "repetition": 9,
+      "all_solved": true,
+      "method_total_ms": 0.838,
+      "method_search_ms": 0.685,
+      "tasks": [
+        {
+          "task": "popBack_h0",
+          "prepare_ms": 0.154,
+          "search_ms": 0.685,
+          "total_ms": 0.838,
+          "success": true,
+          "term": "penultimateRef(@thisRef, @nextHeap)"
+        }
+      ]
+    },
+    {
+      "repetition": 10,
+      "all_solved": true,
+      "method_total_ms": 0.548,
+      "method_search_ms": 0.468,
+      "tasks": [
+        {
+          "task": "popBack_h0",
+          "prepare_ms": 0.08,
+          "search_ms": 0.468,
+          "total_ms": 0.548,
+          "success": true,
+          "term": "penultimateRef(@thisRef, @nextHeap)"
+        }
+      ]
+    }
+  ]
+}
