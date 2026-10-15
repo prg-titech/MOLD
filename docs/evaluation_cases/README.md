@@ -152,6 +152,8 @@ It writes to `target/evaluation` by default and takes about 7 minutes, almost al
 3. `check_baseline_spec.mjs` on the five recordings; its output must equal the recorded `baseline_spec_check.json`.
 4. `check_rotate.mjs` on both recorded right-rotation methods and `diagnose_terms.mjs` on the regenerated four-demonstration task; outputs must equal the records.
 
+The script stops with a non-zero status at the first step that fails or check that does not hold; `regeneration.json` and `measurements/comparison.json` record which check failed. It ends with `Reproduction checks passed` only for the default 10 repetitions. With any other `REPS` the measurement is compared with `--tool-check` (solved fraction and terms) and the run ends with `Tool check passed ...; this is not a reproduction`. The exit-code tests of these scripts: `node --test scripts/evaluation/evaluation-scripts.test.mjs` (two of them run the real `run_payload` and need a built escher-ts).
+
 To rebuild the baseline tasks from their inputs: `node scripts/prepare_nonseparated_general_baseline.mjs` (rewrites `nonseparated_general_components/tasks.json`, `decisive_tasks.json` and `witness_check.json`; in MOLD the first two came out byte-identical and the third differed only in `generated_at`). `scripts/measure_escher_tasks.mjs` reproduces that directory's 2026-08-01 runs (command in its README; those runs used 3 repetitions).
 
 The Kanon recordings themselves are not replayed by these scripts: they were made by hand in the UI with the native server; each recording's README describes how.
