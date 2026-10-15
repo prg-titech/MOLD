@@ -180,8 +180,10 @@ export const findByValueRef = new ComponentImpl(
     const seen = new Set<number>();
     let current = start;
     while (current !== -1) {
+      // A cycle without the target has no answer; like last_ptr, this fails instead of
+      // claiming that the value is absent.
       if (seen.has(current)) {
-        return valueRef(-1);
+        return valueError;
       }
       seen.add(current);
 
@@ -193,12 +195,15 @@ export const findByValueRef = new ComponentImpl(
         return valueError;
       }
 
-      const currentValue = readIntEntry(valueHeap, current);
-      if (currentValue === null) {
-        return valueError;
-      }
-      if (currentValue === target) {
-        return valueRef(current);
+      // An undefined or absent value is never equal to the target in JS, so the node is passed over.
+      if (valueHeap[current]!.tag !== "error") {
+        const currentValue = readIntEntry(valueHeap, current);
+        if (currentValue === null) {
+          return valueError;
+        }
+        if (currentValue === target) {
+          return valueRef(current);
+        }
       }
 
       const next = readRefEntry(nextHeap, current);
