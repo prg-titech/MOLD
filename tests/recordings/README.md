@@ -21,6 +21,14 @@ inputs of the PBE tasks are not given here; `paper_pipeline_tests` checks them o
 The other cases give only validation and comparison.
 
 `rotateRight` passes validation and is expected to differ from a right rotation on 8 of 12
-inputs, as found in `docs/evaluation_cases/reruns/2026-10-15-rotate-right-4demos-494d6d4`.
-Its passing means that those known differences were found again, not that a right rotation
-was synthesized.
+inputs (six trees, each with the receiver as the root and as a left child). Four of the trees
+are the in-condition inputs of `docs/evaluation_cases/reruns/2026-10-15-rotate-right-4demos-494d6d4`,
+which tried them with the receiver as the root only; they agree or differ here as they did
+there (three differ). The other two trees are new here, and one of them also differs. Its
+passing means that these expected differences were found again, not that a right rotation was
+synthesized.
+
+The `request.json` files are copies of `raw_request.json` from
+`docs/evaluation_cases/reruns/2026-10-14-fresh-recording/` (`insert` from `insert_general/`,
+and `setAt`, `append`, `prepend`, `popBack`) and from
+`docs/evaluation_cases/reruns/2026-10-15-rotate-right-4demos-494d6d4/rotateRight/`.

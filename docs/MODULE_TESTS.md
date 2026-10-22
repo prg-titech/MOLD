@@ -53,7 +53,7 @@ PBE タスクの入力は指定しておらず、`paper_pipeline_tests` が論�
 
 条件を満たさない状態は、一致とは判定しない。入力が満たさない場合と参照側の結果が満たさない場合はエラー、合成解の結果が満たさない場合は理由付きの不一致になる。
 対象は symbol、`-0`、NaN、無限大、bigint、配列、Map、関数、通常のオブジェクト、アクセサ、列挙できないフィールドなどである。
-Kanon はクラスをコンストラクタ名で判定するが、比較器は prototype の同一性で判定する。
+Kanon はクラスを `__ClassName__`（無ければコンストラクタ名）で判定するが、比較器は prototype の同一性で判定する。
 
 各呼出しは2秒で打ち切り、生成側なら不一致、参照側ならエラーとする。比較のプロセス全体にも120秒の上限がある（打切りの経路は短い上限で回帰テストしている）。
 到達できない生成物と、呼出しの途中で一時的に行った変更は観測しない。
@@ -74,7 +74,8 @@ Kanon はクラスをコンストラクタ名で判定するが、比較器は p
 | `pbe_problem` | hole ごとの PBE 問題を作る | 入力に書込み前の状態、生成物、先行 hole を含み、自分と後続 hole を含まない。表現できない入力と種類の混在を拒否する（`paper_pipeline_tests`）。真偽値の型付けと、真偽値と整数・参照・文字列の混在の拒否（`boolean_values_tests`） | — |
 | `escher_bridge` | escher-ts を起動する | メモリ設定の解析（単体4件）。実際の起動は、合成を含む全テストで間接的に通る | runner が無い、異常終了するなどの起動失敗の扱い |
 | `validation` | Node の全体検証を呼び、通らないコードを消す | 検証を通らない、または検証できないコードを返さない（`whole_method_validation_tests` の `http_*`） | Rust 側の10秒のプロセス時間制限 |
-| `lib`（`handle_synthesis`、`synthesize_core`） | 段階をつなぎ応答を作る | 空の request、異なるメソッドの実演、非同型の実演を合成しない。hole ごとに1タスクを渡す（`paper_pipeline_tests`）。保存した5事例と実記録6件の合成と採用（`whole_method_validation_tests`、`recorded_stage_tests`） | 実ポートでの通信 |
+| `pipeline`（`plan`） | 記録の読込みから PBE 問題と hole 付きメソッドまでの段階をつなぐ | 下の `lib` の行のテストを通して間接的に確かめる | 専用のテスト |
+| `lib`（`handle_synthesis`、`synthesize_core`） | `pipeline` の結果から応答を作る。ネイティブ経路では escher-ts の実行と全体検証も行う | 空の request、異なるメソッドの実演、非同型の実演を合成しない。hole ごとに1タスクを渡す（`paper_pipeline_tests`）。保存した5事例と実記録6件の合成と採用（`whole_method_validation_tests`、`recorded_stage_tests`） | 実ポートでの通信 |
 | `server` | route と CORS | なし | route、CORS、実ポートでの通信 |
 | `models` | 表示グラフの型 | request の読込みを通して間接的に使う | 専用のテスト |
 | `error` | `RefSynError` | なし。どこからも使われていない | — |
@@ -84,7 +85,7 @@ Kanon はクラスをコンストラクタ名で判定するが、比較器は p
 | モジュール | 役割 | 確かめていること（主なテスト） | 確かめていないこと |
 | --- | --- | --- | --- |
 | `runtime/refsyn-escher-adapter.mjs` | escher-ts の項を JS に翻訳する | 翻訳した整数・真偽値の項が、テストで与えた入力のすべてで escher-ts の評価と一致する。null、undefined、欠落、循環での失敗。演算子の優先順位、`loadInt` が読むヒープ、引数名の扱い（`runtime/refsyn-escher-adapter*.test.mjs`）。翻訳した部品が自分の局所変数以外へ書き込まない（`web/src/lib/binding-conditions.test.ts`） | テストで与えた入力以外での一致 |
-| `runtime/whole-method-validation.mjs` | 実演前状態でメソッドを再実行し、期待状態と比べる | 参照の同一性、循環、undefined、constructor の既定値、戻り値。2つ目の実演だけの誤り、helper の出力例との不一致、型の違う同じラベルの値を拒否する。非停止を時間制限で打ち切る（`runtime/whole-method-validation.test.mjs`、23件） | 呼出し途中で元に戻した変更。監視対象外の副作用 |
+| `runtime/whole-method-validation.mjs` | 実演前状態でメソッドを再実行し、期待状態と比べる | 参照の同一性、循環、undefined、constructor の既定値、戻り値。2つ目の実演だけの誤り、helper の出力例との不一致、型の違う同じラベルの値を拒否する。非停止を時間制限で打ち切る（`runtime/whole-method-validation.test.mjs`、35件） | 呼出し途中で元に戻した変更。監視対象外の副作用 |
 | `runtime/whole-method-validator-{client,worker}.mjs` | ブラウザで検証器を Worker 上で動かす | 終わらない検証の打切り、起動しない Worker を `unavailable` とすること、無関係なメッセージの無視（`web/src/lib/whole-method-validator.test.ts`） | 実ブラウザの Worker |
 | `scripts/compare_with_reference.mjs` | 合成解と参照実装を同じ入力で比べる | 正しい解と生成順の違う正しい解を受理する。誤った値、参照の複製、記録できない状態（実行前の入力、実行後の切り離された既存オブジェクトを含む）、余分な戻り値、フィールドの削除、切り離したノードの破壊、例外、終わらない呼出し、メソッド欠落を拒否する。終わらない参照はエラーにする（`tests/js/compare-with-reference.test.mjs`） | 呼出し途中の変更。到達できない生成物 |
 | `tests/js/list-method-differential.cjs` | `Obj`/`f`/`g` のリストで多数入力を比べる | 単発11,454入力、連続14,400呼出しで5メソッドが一致する（`whole_method_validation_tests`）。誤候補9種を拒否する（`tests/js/list-method-differential.test.cjs`） | `Obj`/`f`/`g` 以外のクラス |
@@ -94,7 +95,7 @@ Kanon はクラスをコンストラクタ名で判定するが、比較器は p
 | モジュール | 役割 | 確かめていること（主なテスト） | 確かめていないこと |
 | --- | --- | --- | --- |
 | `web/src/lib/browser-runner.ts` | WASM の合成、翻訳、検証をブラウザでつなぐ | 全実演を再現するメソッドだけを採用する。PBE が成功しても翻訳が失敗すれば失敗とする。helper の結果が出力例と違えば拒否する（`web/src/lib/browser-runner.test.ts`） | 実ブラウザでの実行（テストは Node 上） |
-| `Kanon/src/js/testize.js`（合成の部分） | 実演前状態を取得し、合成を依頼し、検証済みのコードだけを反映する | 型付き実演前状態の取得。未検証や失敗した応答で、エディタを変えない。合成中にソースが変わったら反映しない（`testize-whole-method-validation.test.js`） | 実際の UI 操作。エディタと合成応答は代替物で置き換えている |
+| `Kanon/src/js/testize.js`（合成の部分） | 実演前状態を取得し、合成を依頼し、検証済みのコードだけを反映する | 型付き実演前状態の取得。未検証や失敗した応答で、エディタを変えない。合成中にソースが変わったら反映しない（`Kanon/src/js/test/testize-whole-method-validation.test.js`） | 実際の UI 操作。エディタと合成応答は代替物で置き換えている |
 
 ## 操作順序の違い（`tests/operation_order_tests.rs`）
 
@@ -160,8 +161,9 @@ rotateRight の入力は、実演と同じく `this.left` と `this.left.right` 
 それぞれについて、receiver が根の場合と、別ノードの左の子の場合を試した。
 4つの実演についての全体検証は通るが、`this.left.right` を求める helper が実演に特有の式になっている。
 そのため、6種類の木のうち4種類で参照実装と一致しない。
-これは既知の結果（同ディレクトリの README）と同じで、`expected.json` はこの不一致を期待値として書いており、テストはこれを検出できることを確かめている。
-この事例のテストの成功は、既知の8件の不一致を再び検出したという意味であり、正しい右回転を合成できたという意味ではない。
+同ディレクトリの README は、根の receiver に限って6種類のうち4種類を調べ、そのうち3種類で不一致としている。この4種類の一致・不一致はここでも同じである。残る2種類はここで加えた入力で、そのうち1種類（`50(30(20(10, 25), 40(35, -)), 70)`）も不一致になる。
+`expected.json` はこの8件の不一致を期待値として書いており、テストはこれを検出できることを確かめている。
+この事例のテストの成功は、期待値に書いた8件の不一致を再び検出したという意味であり、正しい右回転を合成できたという意味ではない。
 全体検証を通過しても、実演していない入力で正しいことにはならない。
 
 `Obj`/`f`/`g` による整数リストの多数入力での比較（`whole_method_validation_tests`）は、これとは別に残している。

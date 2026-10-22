@@ -14,7 +14,7 @@
 
 正規化のテストは、`tests/operation_graph_randomized_tests.rs` にある Rust の `#[test]` 2件である。
 混合呼出しは `tests/whole_method_validation_tests.rs` の `#[tokio::test]` 1件、比較器の検査は同ファイルの `#[test]` 1件から起動する。
-標準の `cargo test --locked` と、既存の親 CI の Rust tests で実行される。
+標準の `cargo test --locked` で実行され、GitHub Actions のワークフロー（`.github/workflows/pages.yml`）の `Verify Rust tests` でも実行される。
 テスト関数の数と、関数内で比較する入力や操作の数は異なる。
 
 ## 操作の正規化で確かめること
@@ -112,8 +112,7 @@ git diff --check
 ## 結果の説明範囲
 
 この資料と対象のテストは RefSyn `a21e42c2197b8f918dbec73f2632024a55b4fd61` から取り込んだ。
-以下は MOLD での再実行の結果である。
-2026-10-20 に、MOLD `af96c42` にこれらのテストを加えた未コミットの作業状態で、Rust 1.99.1、Node.js v22.17.0 を用いて実行した。
+以下は、2026-10-20 に MOLD `af96c42` へこれらのテストを加えたコミット前の作業状態で、Rust 1.99.1、Node.js v22.17.0 を用いて再実行した結果である。
 Kanon と escher-ts は MOLD に同梱のものを使い、escher-ts は再ビルドしていない。
 
 | 実行 | 結果 |
@@ -126,7 +125,8 @@ Kanon と escher-ts は MOLD に同梱のものを使い、escher-ts は再ビ�
 | Clippy、fmt、diff の空白検査 | 成功 |
 
 混合呼出しの内訳は `setAt` 3,243、`insert` 2,490、`append` 2,844、`prepend` 3,090、`popBack` 2,733で、RefSyn での実行と同じである。
-今回、GitHub Actions の結果確認と、runtime、web、Kanon の全テストの再実行は行っていない。
+この再実行では、GitHub Actions の結果確認と、runtime、web、Kanon の全テストの再実行は行わなかった。
+その後、これらのテストをコミットした `438894e` の GitHub Actions の実行で、Rust 79件、`runtime/*.test.mjs` 51件、web 28件、escher-ts 124件、Kanon 259件（4件スキップ）のテストと、fmt、Clippy が成功した。
 
 今回の検証は、固定 seed で生成した有限個の操作列についての一致と拒否を確認する。
 試行数を合成成功率に読み替えることはできない。
