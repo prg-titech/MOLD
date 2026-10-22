@@ -36,10 +36,11 @@ const reversePreset = createBenchmarkPresetEnv("reverse");
 ```ts
 import { mergeComponentEnvs } from "escher-ts";
 
-const merged = mergeComponentEnvs(fullEnv, reversePreset);
+const listAndHeapEnv = mergeComponentEnvs(listOnlyEnv, createCommonComponentEnvByDomain("heaps"));
 ```
 
 `mergeComponentEnvs` は重複名があると例外を投げます。
+たとえば `mergeComponentEnvs(fullEnv, reversePreset)` は、両方に `isNil` などが含まれるため例外になります。
 
 ## 4. JSON からコンポーネントを定義する
 
@@ -88,16 +89,18 @@ const merged = mergeComponentEnvs(fullEnv, reversePreset);
 ### `autoClassFieldComponents`（ヒープ参照スタイル向け）
 
 `autoClassFieldComponents: true` を指定すると、以下の形のシグネチャに対して
-クラスの `Ref[...]` フィールドアクセス用コンポーネントを自動生成します。
+クラスの各フィールドへのアクセス用コンポーネントを自動生成します（`Ref[...]` 以外のフィールドも対象です）。
 
-- 先頭引数: `Ref[Class]`（例: `thisRef`）
-- どこかの引数: `List[Class]`（例: `nodeHeap`）
-- フィールド別ヒープ: `nextHeap`, `prevHeap`, `valueHeap` など（任意、あれば検証に使用）
+- receiver: クラスを指す `Ref[...]` 型の最初の引数（例: `thisRef`。先頭の引数である必要はありません）
+- receiver 以外のどこかの引数: 同じクラスの `List[...]`（例: `nodeHeap`）
+- フィールド別ヒープ: 名前がちょうど `<field>Heap` の引数（例: `nextHeap`, `prevHeap`, `valueHeap`。任意、あれば検証に使用。`fieldHeapNames` で別名にしたヒープは使われません）
 
 `DLNode { value: Ref[Int], next: Ref[DLNode], prev: Ref[DLNode] }` の場合、例えば以下が生成されます。
 
 - `nextOf`, `prevOf`, `valueOf`
 - `hasNext`, `hasPrev`, `hasValue`（`has<Field>` は全フィールド対象。関数名と同名の場合は衝突回避で生成スキップ）
+
+`<field>Of` と `has<Field>` は、既存のコンポーネントと同名の場合も生成しません。
 
 これにより `benchmarks-dllist` のような JSON で、`nextOf/prevOf/valueOf` の
 重複した手書き JS コンポーネント定義を省略できます。

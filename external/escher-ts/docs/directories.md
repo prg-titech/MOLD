@@ -16,8 +16,6 @@
   - GitHub Pages 向けのブラウザ UI（Vite）
 - `outputs/`
   - ベンチマーク生成物（SVG/CSV/MD）
-- `scripts/`
-  - 補助スクリプト（必要時のみ）
 
 ## src/
 

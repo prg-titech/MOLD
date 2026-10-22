@@ -31,3 +31,5 @@ pnpm test
 pnpm test:run
 pnpm test:coverage
 ```
+
+`pnpm test:coverage` には Vitest の coverage provider（`@vitest/coverage-v8` など）が必要ですが、`package.json` の devDependencies には含まれていません。使う前に追加してください。

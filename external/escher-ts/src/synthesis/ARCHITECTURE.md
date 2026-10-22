@@ -25,9 +25,9 @@ Escher-specific behavior currently includes:
 - oracle-backed recursive stub
 - reboot-on-counterexample workflow
 
-## Planned Oracle-Free Extension Point
+## Oracle-Free Extension Point
 
-To add AscendRec-style synthesis, introduce an engine parallel to `escher/synthesizer.ts` that reuses shared core modules and swaps:
+AscendRec-style synthesis is implemented in `ascendrec/` as an engine parallel to `escher/synthesizer.ts` that reuses shared core modules and swaps:
 
 - recursive-call resolution (`Unknown` propagation instead of oracle)
 - state partitioning for known/non-rec vs unknown/rec terms
@@ -49,6 +49,8 @@ To add AscendRec-style synthesis, introduce an engine parallel to `escher/synthe
   - AscendRec-specific backward search over known + recursive partial vectors
   - includes partial recursive branch validation against assembled recursive programs
   - timeout-aware search and cached recursive-impl validation
+- `ascendrec/types.ts`
+  - `AscendRecConfig` and diagnostics types
 - `ascendrec/synthesizer.ts`
   - first Oracle-free synthesis loop using `AscendRecState` + `AscendRecGoalSearch`
   - supports `onlyForwardSearch` direct-hit return path

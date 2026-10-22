@@ -195,8 +195,8 @@ The default comparator is `anyArgSmaller`, which means a recursive call is accep
 - at least one argument is strictly smaller.
 
 So for tasks that should synthesize recursion, examples and encodings must make this decrease visible.
-For `Ref` values, the order uses absolute value; e.g. `2 -> 1 -> 0 -> -1` is decreasing, while
-`0 -> 1 -> 2` is not.
+For `Ref` values, the order uses absolute value (as for `Int`); e.g. `3 -> 2 -> 1 -> 0` is
+decreasing, while `0 -> 1 -> 2` is not, and neither is `0 -> -1` (`|-1| > |0|`).
 
 ## Adding a New Task
 
