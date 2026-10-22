@@ -8,7 +8,7 @@
 
 - [vis.js](https://github.com/almende/vis)
 - [Ace](https://github.com/ajaxorg/ace)
-- [esprima](https://github.com/jquery/esprima/tree/3.1.1)
+- [esprima](https://github.com/jquery/esprima/tree/3.1.3)
 - [escodegen](https://github.com/estools/escodegen)
 - [jQuery](https://github.com/jquery/jquery)
 - [jQuery UI](https://github.com/jquery/jquery-ui)
