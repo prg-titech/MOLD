@@ -9,9 +9,9 @@ Four versions are involved, and results are attributed to the one that produced 
 | Version | What was done with it |
 | --- | --- |
 | RefSyn `b42d9ca` | 2026-10-14: five main cases recorded in Kanon and measured (`reruns/2026-10-14-fresh-recording/`) |
-| RefSyn `494d6d4` | 2026-10-15: the original measurement repeated (`reruns/2026-10-15-fixed-494d6d4/remeasure/`), four renamed recordings and two right-rotation recordings. The tasks it generated for the five cases were byte-identical to those of `b42d9ca` |
-| RefSyn `86872f9` | the version ported to MOLD. Since `494d6d4` it changes only how the correspondence between demonstrations is chosen (`src/alignment.rs`, `src/pipeline.rs`) and adds the evidence above |
-| MOLD `35e25af` | this repository's port of `86872f9` (byte-identical `src/`, `runtime/`, `web/`, tests). `reruns/2026-10-15-mold-35e25af/` holds the results of running `scripts/evaluation/reproduce.sh` with it |
+| RefSyn `494d6d4` | 2026-10-15: the original measurement repeated (`reruns/2026-10-15-fixed-494d6d4/remeasure/`), four renamed recordings and two right-rotation recordings. The tasks it generated for the five cases were byte-identical to those of `b42d9ca`. The four-demonstration right rotation was recorded at `b293584`, which has the same code as `494d6d4` |
+| RefSyn `86872f9` | the version ported to MOLD. Since `494d6d4` it changes only how the correspondence between demonstrations is chosen (`src/alignment.rs`, `src/pipeline.rs`, with tests in `tests/paper_pipeline_tests.rs`) and adds the evidence above |
+| MOLD `35e25af` | this repository's port of `86872f9` (byte-identical `src/`, `runtime/`, `web/`, tests); on `main`, the same code is in `2dd101c` ([SOURCES.md](SOURCES.md#mold-revisions)). `reruns/2026-10-15-mold-35e25af/` holds the results of `scripts/evaluation/reproduce.sh` (scripts as of `42769d4`) run with it |
 
 All four use Kanon `60fa5c8` (escodegen `0e8280a`) and escher-ts `4e7c4bc`.
 
@@ -77,7 +77,7 @@ These limits differ from the demo's (`maxCost=20`, `timeoutMs=2000`, used by the
 | append | 10/10 | 1.96 ms / 1.09 ms | 0/10 | 15.00 s (limit) |
 | popBack | 10/10 | 1.24 ms / 0.84 ms | 10/10 | 5.82 s / 5.80 s |
 | prepend | 10/10 | 0.93 ms / 0.41 ms | 10/10 | 0.248 s / 0.271 s |
-| setAt | 10/10 | 4.90 ms / 4.14 ms | 10/10 | 2.76 s / 3.82 s |
+| setAt | 10/10 | 4.89 ms / 4.14 ms | 10/10 | 2.76 s / 3.82 s |
 
 Solved counts and found terms were identical in both runs; medians differed by up to a factor of 2.5 on the same tasks and machine. Full tables: `reruns/2026-10-14-fresh-recording/measurements/summary.md`, `reruns/2026-10-15-fixed-494d6d4/remeasure/summary.md`.
 
@@ -119,7 +119,7 @@ insert's first recording on 2026-10-14, with `constructor() { this.val = 0; this
 
 **Four demonstrations** (`reruns/2026-10-15-rotate-right-4demos-494d6d4/`): a fourth call, in which `this.left.right` has a right child, ruled that term out. Every stage passed again (validation 4/4, Kanon re-run 4/4), and the helper became a conditional that equals `this.left.right` on the four demonstrations only. Results of the applied method on inputs that were not demonstrated (`rotateRight/node_rerun_result.json`, part B):
 
-- Within the demonstrated condition (`this.left` and `this.left.right` non-null): it differs from a right rotation on three of four inputs, losing nodes or making `50.left` share a child with `30.left`.
+- Within the demonstrated condition (`this.left` and `this.left.right` non-null): it differs from a right rotation on three of four inputs, losing nodes or making `50.left` the same node as `30.left` (node 20 in `50(30(20(10, -), 40), 70)`).
 - Outside it (`this.left.right` null, never demonstrated): on `50(30(20, -), 70)` it makes a cycle (`50.left` becomes 30 while `30.right` is 50). The demonstrations do not determine this input; it shows what the method does there and is a separate matter from the in-condition mismatches.
 
 The intended term `rightOf(leftOf(@thisRef, ...), ...)` was expressible and satisfies all four examples (`diagnose_terms.json`), yet the search returned the conditional. By the paper's cost the intended term costs 7 and each part of the conditional at most 6; that AscendRec assembles the conditional from cheaper parts before reaching cost 7 is a hypothesis: the search was not traced.
@@ -135,7 +135,7 @@ The Pages artifact was built from MOLD `35e25af` by the steps of the Pages workf
 | Two writes in opposite orders on the same pre-call state: `a.link(); a.other = null; a.next.other = null; a.link();` on the list 39, 27, 53, writing `A.other = C` then `B.other = C`, and in the second call `B.other = C` then `A.other = C` | 2, with 2 edits each | helpers `@thisRef`, `last_ptr(@thisRef, @nextHeap)`, `penultimateRef(@thisRef, @nextHeap)`; validation passed 2/2; applied; both calls passed in Kanon; in Node both `other` fields refer to the same tail object |
 | `insert` with `constructor() { this.val = 0; this.next = null; }`, the calls `insert(0, 89)`, `insert(2, 46)`, `insert(1, 71)` on 39, 27, 53; each demonstration adds a node, writes its `val` over the unwritten default 0, links it and re-points the predecessor (the third call re-points first) | 3, with 5 edits each | the request carried `new Node()` = `{val: 0, next: null}`; helpers `@arg`, `nthNextRef(..., inc(@i))`, `nthNextRef(..., @i)`; validation passed 3/3; applied; all three calls passed in Kanon; in Node the list became 39, 89, 71, 27, 46, 53 with three distinct new `Node` objects |
 
-Also observed: with two separate but equal lists, each demonstrated with the same two writes in opposite orders, the correspondence followed the edit order, one helper was not synthesized, validation failed and nothing was applied. This is the documented limitation for demonstrations whose inputs differ (README, section 6), not a porting difference: the native path of RefSyn `86872f9` and of MOLD gives the same result for the saved request.
+Also observed: with two separate but equal lists, each demonstrated with the same two writes in opposite orders, the correspondence followed the edit order, one helper was not synthesized, validation failed and nothing was applied. This is the known limitation for demonstrations whose inputs differ: their correspondence is not checked against each other, so a wrong one is not detected (see [the module map](../MODULE_TESTS.md), "対応の選択が操作順に依存する事例"). It is not a porting difference: the native path of RefSyn `86872f9` and of MOLD gives the same result for the saved request.
 
 Browser: headless Google Chrome 155. In an embedded Chromium-based browser where Workers started from inside a Worker failed, the same steps recorded and synthesized correctly, but the validator Worker did not start, validation was reported as failed and nothing was applied.
 
@@ -152,8 +152,8 @@ It writes to `target/evaluation` by default and takes about 7 minutes, almost al
 3. `check_baseline_spec.mjs` on the five recordings; its output must equal the recorded `baseline_spec_check.json`.
 4. `check_rotate.mjs` on both recorded right-rotation methods and `diagnose_terms.mjs` on the regenerated four-demonstration task; outputs must equal the records.
 
-The script stops with a non-zero status at the first step that fails or check that does not hold; `regeneration.json` and `measurements/comparison.json` record which check failed. It ends with `Reproduction checks passed` only for the default 10 repetitions. With any other `REPS` the measurement is compared with `--tool-check` (solved fraction and terms) and the run ends with `Tool check passed ...; this is not a reproduction`. The exit-code tests of these scripts: `node --test scripts/evaluation/evaluation-scripts.test.mjs` (two of them run the real `run_payload` and need a built escher-ts).
+The script stops with a non-zero status at the first step that fails or check that does not hold; `regeneration.json` and `measurements/comparison.json` record which check failed. The saved files in `reruns/2026-10-15-mold-35e25af/` were written by the scripts as of `42769d4`, which reported the comparisons without stopping on a failed check ([SOURCES.md](SOURCES.md#mold-revisions)). It ends with `Reproduction checks passed` only for the default 10 repetitions. With any other `REPS` the measurement is compared with `--tool-check` (solved fraction and terms) and the run ends with `Tool check passed ...; this is not a reproduction`. The exit-code tests of these scripts: `node --test scripts/evaluation/evaluation-scripts.test.mjs` (two of them run the real `run_payload` and need a built escher-ts).
 
-To rebuild the baseline tasks from their inputs: `node scripts/prepare_nonseparated_general_baseline.mjs` (rewrites `nonseparated_general_components/tasks.json`, `decisive_tasks.json` and `witness_check.json`; in MOLD the first two came out byte-identical and the third differed only in `generated_at`). `scripts/measure_escher_tasks.mjs` reproduces that directory's 2026-08-01 runs (command in its README; those runs used 3 repetitions).
+To rebuild the baseline tasks from their inputs: `node scripts/prepare_nonseparated_general_baseline.mjs` (rewrites `nonseparated_general_components/tasks.json`, `decisive_tasks.json` and `witness_check.json`; in MOLD the first two came out byte-identical and the third differed only in `generated_at`). The 2026-08-01 runs of that directory (command in its README; 3 repetitions) cannot be repeated with the current `scripts/measure_escher_tasks.mjs`. It runs each task through `runtime/refsyn-escher-adapter.mjs`, which translates every term found into JavaScript and needs `refsynMeta`, absent from the baseline tasks. Run once with that command's limits, the 13 tasks solved on 2026-08-01 fail at this translation (`refsynMeta is required`), and the other 3 are not solved, as on 2026-08-01. The baseline results above were measured by `measure_method_level.mjs`, which `reproduce.sh` runs.
 
 The Kanon recordings themselves are not replayed by these scripts: they were made by hand in the UI with the native server; each recording's README describes how.

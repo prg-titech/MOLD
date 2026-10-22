@@ -1,6 +1,6 @@
 #!/bin/sh
 # Reproduces the evaluation in docs/evaluation_cases/README.md with this checkout.
-# Run from the repository root after building escher-ts (see README.md, "Build locally").
+# Run from the repository root after building escher-ts (see README.md, "ローカルでの実行").
 #
 #   sh scripts/evaluation/reproduce.sh [outDir]      (default: target/evaluation)
 #
