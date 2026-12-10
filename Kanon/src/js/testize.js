@@ -28,6 +28,8 @@ __$__.Testize = {
     fallbackReflection: undefined,
     storedtext: [],
     storedActualGraph: {},
+    // Heap just before each call with a test, from the latest run (see checkPrecondGraph).
+    storedPreCallGraph: {},
     window: {},
     network: {
         options: {
@@ -66,6 +68,8 @@ __$__.Testize = {
                     document.getElementById('saveButtonForTestize').onclick = __$__.Testize.saveDataWithCallback.bind(this, data, callback, editType, null);
                     document.getElementById('cancelButtonForTestize').onclick = __$__.Testize.cancelEdit.bind(this, callback);
                     document.getElementById('isLiteral').style.display = 'inline';
+                    // Otherwise the box keeps the previous node's choice, as double-click Add Node already avoids.
+                    document.getElementById('checkboxForLiteral').checked = false;
                     document.getElementById('network-popUp').style.display = 'block';
                     document.getElementById('node-label').focus();
                 },
@@ -207,6 +211,8 @@ __$__.Testize = {
         __$__.Testize.callParenthesisPos = {};
         __$__.Testize.callMethodNameByLabel = {};
         __$__.Testize.storedCallArguments = {};
+        // Only the latest run's pre-call heaps may decide which objects existed before a call.
+        __$__.Testize.storedPreCallGraph = {};
         __$__.Testize.fallbackReflection = undefined;
     },
 
@@ -919,6 +925,16 @@ __$__.Testize = {
         return Object.keys(filtered).length > 0 ? filtered : null;
     },
 
+    // Drops pairs whose runtime object is in preCallGraph, the graph Kanon recorded just before the
+    // call: a __temp node is added by the demonstrated call, so it never denotes an object already
+    // there. Objects missing from that graph are not shown to be new. Without the graph, no pair is kept.
+    excludePreCallTargets(idMapping, preCallGraph) {
+        if (!idMapping) return idMapping;
+        if (!preCallGraph || !Array.isArray(preCallGraph.nodes)) return null;
+        const existing = new Set(preCallGraph.nodes.map((node) => node.id));
+        return Object.fromEntries(Object.entries(idMapping).filter(([, runtimeId]) => !existing.has(runtimeId)));
+    },
+
     normalizeOperationsWithRuntimeMap(operations, runtimeToTempMap, runtimeAliasMap = undefined) {
         if (!Array.isArray(operations)) return [];
         const idKeys = ['id', 'from', 'to', 'oldTo', 'newTo', 'old_to', 'new_to'];
@@ -1196,8 +1212,21 @@ __$__.Testize = {
                 const expectedGraphPayload = test.testData
                     ? __$__.Testize.toPlainVisGraph(test.testData)
                     : null;
-                const runtimeAlias = (actualGraphPayload && precondGraphPayload)
-                    ? __$__.Testize.buildRuntimeAliasMapping(actualGraphPayload, precondGraphPayload)
+                // The heap just before this call in the latest run, in the same IDs as actualGraph.
+                // test.precond keeps the IDs of the run it was recorded in while its shape still matches,
+                // so it is never used in its place: without the latest pre-call heap, no ID is rewritten.
+                const preCallGraphSource = __$__.Testize.storedPreCallGraph[callLabel]
+                    && __$__.Testize.storedPreCallGraph[callLabel][contextID];
+                const preCallGraphPayload = preCallGraphSource
+                    ? __$__.Testize.toPlainVisGraph(preCallGraphSource)
+                    : null;
+                if (!preCallGraphPayload) {
+                    console.warn(`[Testize] ${callLabel}/${contextID} was not reached in the latest run; its IDs are sent as recorded`);
+                }
+                // Recorded IDs are aliased to the latest run's IDs by position before the call; after
+                // the call, an edited position holds a different object.
+                const runtimeAlias = (preCallGraphPayload && precondGraphPayload)
+                    ? __$__.Testize.buildRuntimeAliasMapping(preCallGraphPayload, precondGraphPayload)
                     : null;
                 if (runtimeAlias && Object.keys(runtimeAlias).length > 0) {
                     __$__.Testize.mergeRuntimeAliasMapping(runtimeAliasMap, runtimeAlias);
@@ -1216,7 +1245,9 @@ __$__.Testize = {
                         );
                     }
                     let bestScore = -1;
-                    mappingCandidates.forEach((candidate) => {
+                    mappingCandidates.forEach((rawCandidate) => {
+                        // A node the demonstration adds is never an object recorded before this call.
+                        const candidate = __$__.Testize.excludePreCallTargets(rawCandidate, preCallGraphPayload);
                         if (!candidate) return;
                         const score = Object.keys(candidate).filter((key) => key.slice(0, 6) === '__temp').length;
                         if (score > bestScore) {
@@ -1324,12 +1355,21 @@ __$__.Testize = {
             validation: __$__.Testize.validationPayload(methodCalls, validationCaptures)
         })
         .then(data => {
+            // 画面には出さず、直近の結果と反映しなかった理由を保持する
+            const record = (applied, reason) => {
+                __$__.Testize.lastSynthesis = { applied, reason, demonstrations: methodCalls.length, validation: data?.validation ?? null, response: data ?? null };
+            };
             if (!data) {
+                record(false, 'no response');
                 console.warn("合成結果なし");
                 return;
             }
 
-            if (data.validation?.status !== "passed" || data.validation.checked_demonstrations !== methodCalls.length || synthesisSource !== __$__.editor.getValue?.()) {
+            const notAdopted = data.validation?.status !== "passed" ? `validation ${data.validation?.status ?? 'missing'}`
+                : data.validation.checked_demonstrations !== methodCalls.length ? `validated ${data.validation.checked_demonstrations} of ${methodCalls.length} demonstrations`
+                : synthesisSource !== __$__.editor.getValue?.() ? 'source changed during synthesis' : null;
+            if (notAdopted) {
+                record(false, notAdopted);
                 console.warn("合成結果は未検証または実演に不一致のため反映しません", data.validation);
                 return;
             }
@@ -1356,12 +1396,17 @@ __$__.Testize = {
                     ? __$__.Testize.buildValidatedSource(synthesisSource, receiverClassName, methodName, data.composed_method_code, Array.isArray(data.code) ? data.code : [])
                     : { error: 'Demonstrations target different methods' };
                 if (built.error) {
+                    record(false, built.error);
                     console.warn(`検証済みコードを反映できません: ${built.error}`);
                 } else {
                     __$__.Testize.applySourceEdits(synthesisSource, built.edits);
                     replacedMethod = true;
-                    if (__$__.editor.getValue() !== built.source) console.warn('エディタへの反映結果が検証済みのソースと一致しません');
+                    const mismatch = __$__.editor.getValue() !== built.source;
+                    record(true, mismatch ? 'editor differs from the validated source' : null);
+                    if (mismatch) console.warn('エディタへの反映結果が検証済みのソースと一致しません');
                 }
+            } else {
+                record(false, 'no composed method');
             }
 
             if (!replacedMethod) {
@@ -1400,6 +1445,7 @@ __$__.Testize = {
             }
         })
         .catch(err => {
+            __$__.Testize.lastSynthesis = { applied: false, reason: `error: ${err?.message ?? err}`, demonstrations: methodCalls.length, validation: null, response: null };
             console.error("合成中にエラー:", err);
         });
     },
@@ -1560,7 +1606,7 @@ __$__.Testize = {
     // ==================================================================================
 
 
-    matching(actualGraph, expectedGraph, returnObjectID = undefined, idMapping = undefined) {
+    matching(actualGraph, expectedGraph, returnObjectID = undefined) {
         let objectDuplication_actual = __$__.Testize.constructObjectForTraverse(actualGraph.nodes, actualGraph.edges, returnObjectID);
 
         let objectDuplication_expected = __$__.Testize.constructObjectForTraverse(expectedGraph.nodes, expectedGraph.edges);
@@ -1572,7 +1618,7 @@ __$__.Testize = {
             let obj_expected = objectDuplication_expected[variableName];
 
             if (obj_expected) {
-                let result = __$__.Testize.traverseSimultaneously(obj_actual, obj_expected, idMapping);
+                let result = __$__.Testize.traverseSimultaneously(obj_actual, obj_expected);
 
                 if (!result) return false;
 
@@ -2100,12 +2146,11 @@ __$__.Testize = {
     },
 
 
-    traverseSimultaneously(obj_actual, obj_expected, idMapping = undefined) {
+    traverseSimultaneously(obj_actual, obj_expected) {
         let info_actual = obj_actual.__info;
         let info_expected = obj_expected.__info;
 
         if (info_expected.id.slice(0, 6) === '__temp') {
-            if (idMapping) idMapping[info_expected.id] = info_actual.id;
             info_expected.id = info_actual.id;
         } else if (__$__.Testize.isRuntimeScopedId(info_expected.id)) {
             // Runtime scoped IDs are unstable across re-synthesis; compare by structure instead.
@@ -2133,7 +2178,7 @@ __$__.Testize = {
                     let nextObj_expected = obj_expected[prop];
                     if (!nextObj_expected) return false;
 
-                    let result = __$__.Testize.traverseSimultaneously(nextObj_actual, nextObj_expected, idMapping);
+                    let result = __$__.Testize.traverseSimultaneously(nextObj_actual, nextObj_expected);
 
                     return result;
                 });
@@ -2221,6 +2266,8 @@ __$__.Testize = {
         if (__$__.Testize.storedTest[callLabel] && __$__.Testize.storedTest[callLabel][context_sensitiveID]) {
             let testInfo = __$__.Testize.storedTest[callLabel][context_sensitiveID];
             let newPrecond = __$__.Traverse.traverse(objects, probe).generateVisjsGraph();
+            if (!__$__.Testize.storedPreCallGraph[callLabel]) __$__.Testize.storedPreCallGraph[callLabel] = {};
+            __$__.Testize.storedPreCallGraph[callLabel][context_sensitiveID] = newPrecond;
             if (testInfo.precond) {
                 if (!__$__.Testize.matching(newPrecond, testInfo.precond)) {
                     testInfo.precond = newPrecond;
