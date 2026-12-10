@@ -27,6 +27,7 @@ export interface RefsynRunOptions {
   readonly maxCost?: number;
   readonly timeoutMs?: number | null;
   readonly searchSizeFactor?: number;
+  readonly recursiveArgCostMode?: "passthrough" | "standard";
 }
 
 export interface RefsynRunOutcome {
@@ -62,5 +63,17 @@ export function applyRefsynTaskOutcomes(
   outcomes: readonly RefsynRunOutcome[],
 ): void;
 
-/** Translates a synthesized term into the helper method's JS source. `job` is escher-ts's prepared job for `rawTask`. */
-export function compileRefsynMethod(rawTask: RefsynTaskSpec, job: unknown, term: unknown): string;
+/**
+ * Translates a synthesized term into the helper method's JS source. `job` is escher-ts's prepared job for `rawTask`.
+ * A recursive term needs `measure`, the recursion measure it was synthesized with: the pointer fields whose
+ * reachable-object count from the receiver each recursive call must lower, `{ explicitIndex, fields }` (the same
+ * count from that explicit reference argument), or `SCALAR_ARGS` (integer and boolean explicit arguments).
+ */
+export function compileRefsynMethod(
+  rawTask: RefsynTaskSpec,
+  job: unknown,
+  term: unknown,
+  measure?: readonly string[] | { readonly explicitIndex: number; readonly fields: readonly string[] } | typeof SCALAR_ARGS | null,
+): string;
+
+export const SCALAR_ARGS: "scalar-args";

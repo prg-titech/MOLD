@@ -295,25 +295,19 @@ impl From<&EscherJsInternalOutcome> for EscherJsOutcome {
     }
 }
 
-/// Library components for a task whose values include integers and/or object pointers.
-pub(crate) fn library_components(ints: bool, pointers: bool) -> Vec<EscherTaskComponentSpec> {
+/// Library components for a task: null and equality tests, and, when its values include integers,
+/// the zero test, zero and the successor and predecessor. Object pointers get no traversal
+/// component; traversals are left for the synthesizer to find as recursion over field accessors.
+pub(crate) fn library_components(ints: bool) -> Vec<EscherTaskComponentSpec> {
     let mut components = Vec::new();
     let mut seen = HashSet::new();
-    for name in ["isNull", "equal", "and", "or", "not"] {
+    for name in ["isNull", "equal"] {
         push_library_component(&mut components, &mut seen, name);
     }
     if ints {
-        for name in ["isZero", "isNonNeg", "zero", "inc", "dec"] {
+        for name in ["isZero", "zero", "inc", "dec"] {
             push_library_component(&mut components, &mut seen, name);
         }
-    }
-    if pointers {
-        for name in ["last_ptr", "penultimateRef", "nthNextRef"] {
-            push_library_component(&mut components, &mut seen, name);
-        }
-    }
-    if ints && pointers {
-        push_library_component(&mut components, &mut seen, "findByValueRef");
     }
     components
 }
