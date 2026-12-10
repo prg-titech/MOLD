@@ -4,9 +4,10 @@
 //!
 //! The stages treat order differently, and the tests follow that split:
 //! - `operation_graph::build` keeps the writes in order, duplicates included.
-//! - `alignment::align_consistently` ignores write order: it maps the first graph onto each
-//!   other graph by structure, and of several such maps takes the first whose hole examples do
-//!   not give one input two outputs.
+//! - `alignment::align_consistently` ignores write order when deciding isomorphism: it maps the
+//!   first graph onto each other graph by structure, and of several such maps takes the first
+//!   whose hole examples do not give one input two outputs, trying first those that take each
+//!   field's last write to the other graph's last write to the corresponding field.
 //! - `Template::build` keeps the first demonstration's write order.
 //! - `pbe_problem::build` gives each hole the pre-call state, the arguments, the created objects
 //!   in the template's creation order and the earlier holes' outputs, with no write applied.
@@ -656,6 +657,16 @@ fn push_two(
 /// First demonstration: A(1) -> B(2), pushTwo(10, 20) creating X then Y.
 /// Second: P(5) -> Q(6), pushTwo(30, 40) creating U (first) and V (second) in `creation` order.
 fn push_two_request(creation: [&str; 2], writes: &[&str]) -> SynthesisRequest {
+    push_two_requests(["first", "second"], &PUSH_WRITES, creation, writes)
+}
+
+/// As `push_two_request`, with the first demonstration's creation and write orders given too.
+fn push_two_requests(
+    first_creation: [&str; 2],
+    first_writes: &[&str],
+    creation: [&str; 2],
+    writes: &[&str],
+) -> SynthesisRequest {
     request(
         "pushTwo",
         &["x", "y"],
@@ -664,8 +675,8 @@ fn push_two_request(creation: [&str; 2], writes: &[&str]) -> SynthesisRequest {
                 ["A", "B", "X", "Y"],
                 [1, 2],
                 [10, 20],
-                ["first", "second"],
-                &PUSH_WRITES,
+                first_creation,
+                first_writes,
             ),
             push_two(["P", "Q", "U", "V"], [5, 6], [30, 40], creation, writes),
         ],
@@ -682,6 +693,11 @@ fn push_roles(i: usize, v: &Json) -> Json {
 }
 
 fn assert_push_two(planned: &Planned) {
+    assert_push_two_created_in(planned, ["first", "second"]);
+}
+
+/// `first_creation` is the first demonstration's creation order, which the template keeps.
+fn assert_push_two_created_in(planned: &Planned, first_creation: [&str; 2]) {
     let cell_type = HoleType::Object("Cell".into());
     // The created cells are not holes; the values and the two existing cells are.
     planned.assert_roles(
@@ -693,18 +709,25 @@ fn assert_push_two(planned: &Planned) {
             (json!(20), HoleType::Number),
         ],
     );
-    // Pre-call objects first, then the created cells in the template's creation order (first,
-    // second), each still `new Cell()`; created0/created1 are those two entries in both
-    // demonstrations whatever order the second one created them in.
+    // Pre-call objects first, then the created cells in the template's creation order, which
+    // is the first demonstration's, each still `new Cell()`. So created0/created1 are entries 2
+    // and 3, and stand for the same roles in both demonstrations whatever order the second one
+    // created them in.
     let slots = [(1, -1), (-1, -1), (-1, -1), (-1, -1)];
+    let (first, second): (&'static [&'static str], &'static [&'static str]) =
+        if first_creation == ["first", "second"] {
+            (&["A", "B", "X", "Y"], &["P", "Q", "U", "V"])
+        } else {
+            (&["A", "B", "Y", "X"], &["P", "Q", "V", "U"])
+        };
     let demonstrations = [
         (
             pre(0, &slots, &[1, 2, 0, 0], json!([10, 20]), &[2, 3]),
-            &["A", "B", "X", "Y"],
+            first,
         ),
         (
             pre(0, &slots, &[5, 6, 0, 0], json!([30, 40]), &[2, 3]),
-            &["P", "Q", "U", "V"],
+            second,
         ),
     ];
     for (i, (before, order)) in demonstrations.into_iter().enumerate() {
@@ -759,6 +782,66 @@ fn every_creation_and_write_order_of_push_two_gives_the_same_roles_inputs_and_re
         }
     }
     assert_eq!(checked, 240);
+}
+
+/// Plans `pushTwo` with the first demonstration in `first_creation`/`first_order` and the
+/// second in each of `seconds`, checking each as `assert_push_two` does; returns how many.
+fn check_push_two_orders(
+    firsts: &[([&'static str; 2], Vec<&'static str>)],
+    seconds: &[([&'static str; 2], Vec<&'static str>)],
+) -> usize {
+    let mut checked = 0;
+    for (first_creation, first_order) in firsts {
+        for (creation, order) in seconds {
+            let planned = plan(&push_two_requests(
+                *first_creation,
+                first_order,
+                *creation,
+                order,
+            ))
+            .unwrap_or_else(|e| {
+                panic!("{first_creation:?} {first_order:?} / {creation:?} {order:?}: {e:#}")
+            });
+            assert_push_two_created_in(&planned, *first_creation);
+            checked += 1;
+        }
+    }
+    checked
+}
+
+fn all_push_two_orders() -> Vec<([&'static str; 2], Vec<&'static str>)> {
+    let mut all = Vec::new();
+    for creation in [["first", "second"], ["second", "first"]] {
+        for order in permutations(&PUSH_WRITES) {
+            all.push((creation, order));
+        }
+    }
+    all
+}
+
+/// The first demonstration in all 240 creation and write orders. It fixes the template's
+/// creation, hole and write order. The second is in the recorded order and in the reverse of
+/// both orders.
+#[test]
+fn every_creation_and_write_order_of_the_first_push_two_demonstration_gives_the_same_roles_inputs_and_result(
+) {
+    let mut reversed = PUSH_WRITES.to_vec();
+    reversed.reverse();
+    let seconds = [
+        (["first", "second"], PUSH_WRITES.to_vec()),
+        (["second", "first"], reversed),
+    ];
+    assert_eq!(check_push_two_orders(&all_push_two_orders(), &seconds), 480);
+}
+
+/// Every order of the first demonstration against every order of the second: 57,600 plans,
+/// about two minutes in a debug build, so it is not run by `cargo test`. Run it with
+/// `cargo test --test operation_order_tests every_order_of_both -- --ignored`.
+#[test]
+#[ignore = "57,600 plans; run with --ignored"]
+fn every_order_of_both_push_two_demonstrations_gives_the_same_roles_inputs_and_result() {
+    let all = all_push_two_orders();
+    assert_eq!(check_push_two_orders(&all, &all), 240 * 240);
 }
 
 /// Orders that are not the same edits rearranged: they use a node before it exists, or name an
@@ -926,7 +1009,8 @@ fn the_template_keeps_the_last_write_last_so_each_demonstration_ends_with_its_ow
 }
 
 /// The same two orders with no arguments: one input, two different results. No method can do
-/// both, and alignment, which only compares structure, does not object. The template gives one
+/// both, and alignment does not object: the pairing that keeps the last writes gives one hole
+/// two outputs on one input, so it falls back to the other isomorphism. The template gives one
 /// result for both demonstrations, and the whole-method validation refuses it.
 fn contradicting_request() -> SynthesisRequest {
     request(
@@ -1035,6 +1119,61 @@ fn a_refusal_before_validation_is_not_taken_for_a_refusal_by_validation() {
     ] {
         let caught = std::panic::catch_unwind(|| assert_refused_by_validation(&body));
         assert!(caught.is_err(), "{body}");
+    }
+}
+
+/// Both write orders against `tests/data/point/reference.mjs`, a reference specification chosen
+/// for this test and written before running it, on a domain also chosen here: 18 inputs where the
+/// receiver is followed by exactly two cells. The three readings considered for the
+/// demonstrations agree on that domain, which is why it was chosen; that does not show the
+/// demonstrations fix the meaning there. The comparison covers every field of every object,
+/// aliases, a prefix before the receiver, cells pointing into the list, a detached cell and the
+/// return value. Longer and shorter lists are left undecided and not asserted.
+#[tokio::test]
+async fn both_write_orders_adopt_methods_that_match_a_chosen_reference_on_a_restricted_domain() {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    for second in [["P", "Q"], ["Q", "P"]] {
+        let body = synthesize(&distinct_lists(second)).await;
+        assert_eq!(body["validation"]["status"], "passed", "{body:#}");
+        let mut child = Command::new("node")
+            .arg(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/scripts/compare_with_reference.mjs"
+            ))
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(
+                &serde_json::to_vec(&json!({
+                    "reference": concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/point/reference.mjs"),
+                    "className": "Cell",
+                    "method": "point",
+                    "helpers": body["code"],
+                    "composedMethod": body["composed_method_code"],
+                }))
+                .unwrap(),
+            )
+            .unwrap();
+        let output = child.wait_with_output().unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let comparison: Json = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(
+            comparison,
+            json!({"cases": 18, "mismatches": []}),
+            "second demonstration writes {second:?}"
+        );
     }
 }
 
@@ -1155,4 +1294,126 @@ fn an_independent_write_moved_between_repeated_writes_keeps_their_pairing() {
     };
     assert_eq!(planned.run_template(0), after(2, 5));
     assert_eq!(planned.run_template(1), after(4, 7));
+}
+
+// ---------------------------------------------------------------------------------------------
+// 4. Isomorphisms that differ only in which write to a field comes last.
+
+/// First demonstration (receiver A on A, B, C): A.next = B, then A.next = C, B.other = A,
+/// C.other = A. Second (receiver X on W, X, Z): Z.other = X, W.other = X, X.next = W, then
+/// X.next = Z. All fields start null. Structure alone allows B -> W, C -> Z and B -> Z, C -> W;
+/// only the first leaves the template's last write to A.next where the second demonstration
+/// leaves X.next.
+fn last_write_request() -> SynthesisRequest {
+    let demo = |receiver, ids: [&str; 3], edits| Demo {
+        receiver,
+        args: json!([]),
+        objects: json!(ids.map(|id| cell(id, 0, &[]))),
+        values: json!({}),
+        edits,
+    };
+    request(
+        "relink",
+        &[],
+        &[
+            demo(
+                "A",
+                ["A", "B", "C"],
+                vec![
+                    add_edge("A", "next", "B"),
+                    edit_edge("A", "next", "B", "C"),
+                    add_edge("B", "other", "A"),
+                    add_edge("C", "other", "A"),
+                ],
+            ),
+            demo(
+                "X",
+                ["W", "X", "Z"],
+                vec![
+                    add_edge("Z", "other", "X"),
+                    add_edge("W", "other", "X"),
+                    add_edge("X", "next", "W"),
+                    edit_edge("X", "next", "W", "Z"),
+                ],
+            ),
+        ],
+    )
+}
+
+#[test]
+fn of_two_isomorphisms_the_one_that_keeps_each_fields_last_write_is_taken() {
+    let (_, graphs) = read_and_build(&last_write_request()).unwrap();
+    // The first isomorphism in declaration order is the one that does not reproduce.
+    let first = refsyn::alignment::align(&graphs[0], &graphs[1]).unwrap();
+    let image = |v: usize| denotes(&graphs[1].vertices[first[v]]);
+    assert_eq!([1, 2].map(image), [json!("Z"), json!("W")]);
+
+    let planned = plan(&last_write_request()).unwrap();
+    let roles = |i: usize, v: &Json| match (i, v.as_str()) {
+        (1, Some(id)) => json!(
+            [("A", "X"), ("B", "W"), ("C", "Z")]
+                .iter()
+                .find(|(a, _)| *a == id)
+                .unwrap()
+                .1
+        ),
+        _ => v.clone(),
+    };
+    let cell_type = HoleType::Object("Cell".into());
+    planned.assert_roles(
+        &roles,
+        &["A", "B", "C"].map(|o| (json!(o), cell_type.clone())),
+    );
+    let after = |[r, b, c]: [&str; 3]| {
+        BTreeMap::from([
+            (r.to_string(), fields(0, Some(c), None)),
+            (b.to_string(), fields(0, None, Some(r))),
+            (c.to_string(), fields(0, None, Some(r))),
+        ])
+    };
+    assert_eq!(planned.run_template(0), after(["A", "B", "C"]));
+    assert_eq!(planned.run_template(1), after(["X", "W", "Z"]));
+}
+
+/// Two literal nodes `p` and `q` both hold 1. O0.value receives p, q, p in the first
+/// demonstration and p, p, q in the second, so no isomorphism takes the last write to the last
+/// write; yet every write leaves 1, so the template reproduces both. Eight cells O0..O7 also
+/// write `other` to O8, giving 8! isomorphisms that keep none of the last writes.
+fn equal_values_request() -> SynthesisRequest {
+    let ids: Vec<String> = (0..9).map(|i| format!("O{i}")).collect();
+    let demo = |order: [&str; 3]| {
+        let mut edits = vec![number("p", 1), number("q", 1)];
+        let mut previous = "O0-value";
+        for next in order {
+            edits.push(edit_edge("O0", "value", previous, next));
+            previous = next;
+        }
+        edits.extend(ids[..8].iter().map(|id| add_edge(id, "other", "O8")));
+        Demo {
+            receiver: "O0",
+            args: json!([]),
+            objects: Json::Array(ids.iter().map(|id| cell(id, 0, &[])).collect()),
+            values: json!({ "O0-value": 0 }),
+            edits,
+        }
+    };
+    request("mark", &[], &[demo(["p", "q", "p"]), demo(["p", "p", "q"])])
+}
+
+#[test]
+fn trying_last_writes_first_does_not_lose_a_correspondence_found_within_the_step_limit() {
+    let planned = plan(&equal_values_request()).unwrap();
+    // One state and no arguments: every vertex stands for itself in both demonstrations.
+    let same = |_: usize, v: &Json| v.clone();
+    for (first, image) in planned.correspondence(1) {
+        let first: Json = serde_json::from_str(&first).unwrap();
+        assert_eq!(image, same(1, &first), "image of {first}");
+    }
+    let mut after: BTreeMap<String, BTreeMap<String, Value>> = (0..8)
+        .map(|i| (format!("O{i}"), fields(0, None, Some("O8"))))
+        .collect();
+    after.insert("O0".to_string(), fields(1, None, Some("O8")));
+    after.insert("O8".to_string(), fields(0, None, None));
+    assert_eq!(planned.run_template(0), after);
+    assert_eq!(planned.run_template(1), after);
 }
