@@ -1,0 +1,222 @@
+{
+  "results": [
+    {
+      "slug": "mold_dll_setAt",
+      "seq": "orig",
+      "n": 1,
+      "opsPerDemo": [
+        2
+      ],
+      "passAll": false,
+      "runs": [
+        {
+          "passAll": false,
+          "rejectedAtTemplate": false,
+          "validation": "passed",
+          "holes": 2,
+          "hasNth": false,
+          "heldout": {
+            "agree": 24,
+            "total": 132
+          }
+        }
+      ],
+      "msRuns": [
+        23
+      ]
+    },
+    {
+      "slug": "mold_dll_append",
+      "seq": "orig",
+      "n": 1,
+      "opsPerDemo": [
+        5
+      ],
+      "passAll": false,
+      "runs": [
+        {
+          "passAll": false,
+          "rejectedAtTemplate": false,
+          "validation": "passed",
+          "holes": 2,
+          "hasNth": false,
+          "heldout": {
+            "agree": 3,
+            "total": 24
+          }
+        }
+      ],
+      "msRuns": [
+        3
+      ]
+    },
+    {
+      "slug": "mold_dll_insertAfterAt",
+      "seq": "orig",
+      "n": 1,
+      "opsPerDemo": [
+        7
+      ],
+      "passAll": false,
+      "runs": [
+        {
+          "passAll": false,
+          "rejectedAtTemplate": false,
+          "validation": "passed",
+          "holes": 3,
+          "hasNth": false,
+          "heldout": {
+            "agree": 21,
+            "total": 108
+          }
+        }
+      ],
+      "msRuns": [
+        82
+      ]
+    },
+    {
+      "slug": "mold_dll_removeAt",
+      "seq": "orig",
+      "n": 1,
+      "opsPerDemo": [
+        2
+      ],
+      "passAll": false,
+      "runs": [
+        {
+          "passAll": false,
+          "rejectedAtTemplate": false,
+          "validation": "passed",
+          "holes": 2,
+          "hasNth": false,
+          "heldout": {
+            "agree": 16,
+            "total": 87
+          }
+        }
+      ],
+      "msRuns": [
+        161
+      ]
+    },
+    {
+      "slug": "mold_dll_concat",
+      "seq": "orig",
+      "n": 1,
+      "opsPerDemo": [
+        2
+      ],
+      "passAll": false,
+      "runs": [
+        {
+          "passAll": false,
+          "rejectedAtTemplate": false,
+          "validation": "passed",
+          "holes": 2,
+          "hasNth": false,
+          "heldout": {
+            "agree": 9,
+            "total": 72
+          }
+        }
+      ],
+      "msRuns": [
+        2
+      ]
+    },
+    {
+      "slug": "mold_dll_swapAdjacentAt",
+      "seq": "orig",
+      "n": 1,
+      "opsPerDemo": [
+        6
+      ],
+      "passAll": false,
+      "runs": [
+        {
+          "passAll": false,
+          "rejectedAtTemplate": false,
+          "validation": "passed",
+          "holes": 4,
+          "hasNth": false,
+          "heldout": {
+            "agree": 15,
+            "total": 69
+          }
+        }
+      ],
+      "msRuns": [
+        183
+      ]
+    },
+    {
+      "slug": "mold_uf_union",
+      "seq": "sh",
+      "n": 1,
+      "opsPerDemo": [
+        1
+      ],
+      "passAll": false,
+      "runs": [
+        {
+          "passAll": false,
+          "rejectedAtTemplate": false,
+          "validation": "passed",
+          "holes": 2,
+          "hasNth": false,
+          "heldout": {
+            "agree": 0,
+            "total": 5
+          }
+        }
+      ],
+      "msRuns": [
+        14
+      ]
+    },
+    {
+      "slug": "mold_tree_rotateLeft",
+      "seq": "sh",
+      "n": 1,
+      "opsPerDemo": [
+        3
+      ],
+      "passAll": true,
+      "runs": [
+        {
+          "passAll": true,
+          "rejectedAtTemplate": false,
+          "validation": "passed",
+          "holes": 3,
+          "hasNth": false,
+          "heldout": {
+            "agree": 3,
+            "total": 3
+          },
+          "escherResults": [
+            {
+              "name": "rotateLeft_h0",
+              "success": true,
+              "rendered": "rotateLeft_h0(@thisRef: Ref[Object<TreeNode>], @nodeHeap: List[Object<TreeNode>], @leftHeap: List[Object<TreeNode>], @rightHeap: List[Object<TreeNode>], @valHeap: List[Int]): Ref[Object<TreeNode>] =\n  @thisRef"
+            },
+            {
+              "name": "rotateLeft_h1",
+              "success": true,
+              "rendered": "rotateLeft_h1(@thisRef: Ref[Object<TreeNode>], @nodeHeap: List[Object<TreeNode>], @leftHeap: List[Object<TreeNode>], @rightHeap: List[Object<TreeNode>], @valHeap: List[Int], @hole0: Ref[Object<TreeNode>]): Ref[Object<TreeNode>] =\n  leftOf(rightOf(@thisRef, @nodeHeap, @nodeHeap), @nodeHeap, @nodeHeap)"
+            },
+            {
+              "name": "rotateLeft_h2",
+              "success": true,
+              "rendered": "rotateLeft_h2(@thisRef: Ref[Object<TreeNode>], @nodeHeap: List[Object<TreeNode>], @leftHeap: List[Object<TreeNode>], @rightHeap: List[Object<TreeNode>], @valHeap: List[Int], @hole0: Ref[Object<TreeNode>], @hole1: Ref[Object<TreeNode>]): Ref[Object<TreeNode>] =\n  rightOf(@thisRef, @nodeHeap, @nodeHeap)"
+            }
+          ],
+          "composedMethodCode": "rotateLeft() {\n    const hole0 = this.rotateLeft_h0();\n    const hole1 = this.rotateLeft_h1(hole0);\n    const hole2 = this.rotateLeft_h2(hole0, hole1);\n    hole0.right = hole1;\n    hole2.left = hole0;\n    return hole2;\n}"
+        }
+      ],
+      "msRuns": [
+        25
+      ]
+    }
+  ]
+}

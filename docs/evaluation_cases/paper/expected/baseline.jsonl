@@ -1,0 +1,6 @@
+{"method": "setAt", "nDemos": 2, "success": true, "ms": 8459.658917, "rows": [{"problem": "setAt-env", "success": true, "term": "if isZero(@arg0) then tripleHeap(storeAtRef(@valHeap, @thisRef, @arg1), @nextHeap, @prevHeap) else setAt-env(nextOf(@thisRef, @nodeHeap, @nextHeap), @nodeHeap, @valHeap, @nextHeap, @prevHeap, dec(@arg0), @arg1)"}]}
+{"method": "append", "nDemos": 3, "success": false, "ms": 16001.637625, "rows": []}
+{"method": "insertAfterAt", "nDemos": 2, "success": false, "ms": 16001.168042, "rows": []}
+{"method": "removeAt", "nDemos": 3, "success": false, "ms": 16001.116792, "rows": []}
+{"method": "concat", "nDemos": 2, "success": true, "ms": 20577.661458, "rows": [{"problem": "concat-env", "success": true, "term": "if isNull(nextOf(@thisRef, @nodeHeap, @nextHeap)) then tripleHeap(@valHeap, storeAtRef(@nextHeap, @thisRef, @arg0), storeAtRef(@prevHeap, @arg0, @thisRef)) else concat-env(nextOf(@thisRef, @nodeHeap, @nextHeap), @nodeHeap, @valHeap, @nextHeap, @prevHeap, @arg0)"}]}
+{"method": "swapAdjacentAt", "nDemos": 2, "success": false, "ms": 16001.491625, "rows": []}

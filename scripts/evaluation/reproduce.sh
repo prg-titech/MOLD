@@ -1,86 +1,41 @@
 #!/bin/sh
-# Reproduces the evaluation in docs/evaluation_cases/README.md with this checkout.
-# Run from the repository root after building escher-ts (see README.md, "ローカルでの実行").
-#
-#   sh scripts/evaluation/reproduce.sh [outDir]      (default: target/evaluation)
-#
-# Steps: regenerate tasks and code from the recorded requests and compare them with the records;
-# measure MOLD and the non-separated baseline (maxCost=32, timeoutMs=15000 per task, 10
-# repetitions); check that both sides solve the same problems; re-run the rotateRight checks.
-# Do not run builds or tests at the same time as the measurement.
-#
-# Exits non-zero as soon as a step fails or a result does not match. REPS=<n> other than 10 runs
-# a tooling check only, which is reported as such and is not a reproduction.
-#
-# POSIX sh: no pipefail, and set -e does not stop on a failure inside "a && b" or before "|",
-# so each command that may fail stands alone or is checked explicitly.
 set -eu
-OUT=${1:-target/evaluation}
-REPS=${REPS:-10}
-test -f external/escher-ts/dist/index.js || { echo "Build escher-ts first: pnpm --dir external/escher-ts install --frozen-lockfile && pnpm --dir external/escher-ts build" >&2; exit 1; }
-mkdir -p "$OUT/measurements"
-R=docs/evaluation_cases/reruns
-M=$R/2026-10-15-fixed-494d6d4/remeasure/measure_method_level.mjs
-B=docs/evaluation_cases/nonseparated_general_components/tasks.json
+root=$(cd "$(dirname "$0")/../.." && pwd)
+OUT=${1:-$root/target/evaluation}
+mkdir -p "$OUT"
+OUT=$(cd "$OUT" && pwd)
+paper=$root/docs/evaluation_cases/paper
 
-fail() { echo "reproduce: FAILED: $*" >&2; exit 1; }
-# same <produced> <record> <what>: the produced file must equal the record byte for byte.
-same() {
-  if cmp "$1" "$2"; then echo "$3 equals the record"; else fail "$3 differs from the record ($1, $2)"; fi
+test -f "$root/external/escher-ts/dist/index.js" || {
+  echo "escher-ts を先にビルドする: pnpm --dir external/escher-ts install --frozen-lockfile && pnpm --dir external/escher-ts build" >&2
+  exit 1
 }
-# logged <command...>: runs the command, then shows its output and appends it to the run log.
-logged() {
-  "$@" > "$OUT/measurements/.step_output" || fail "$*"
-  cat "$OUT/measurements/.step_output"
-  cat "$OUT/measurements/.step_output" >> "$L"
+test -f "$root/web/pkg/refsyn_bg.wasm" || {
+  echo "WebAssembly を先にビルドする: node web/scripts/build-wasm.mjs" >&2
+  exit 1
 }
 
-echo "== 1. Regenerate tasks and code from the recorded requests"
-node scripts/evaluation/regenerate.mjs "$OUT" || fail "regenerate.mjs (see $OUT/regeneration.json)"
+node "$paper/mold/run.mjs" --timeoutMs 4000 --maxCost 20 --searchSizeFactor 3 --repeats 3 \
+  --out "$OUT/mold.json" > "$OUT/mold.log" 2>&1
+node "$paper/mold/run.mjs" --single-demo --timeoutMs 4000 --maxCost 20 --searchSizeFactor 3 --repeats 1 \
+  --out "$OUT/one.json" > "$OUT/one.log" 2>&1
+node "$paper/mold/run.mjs" --single-demo --only rotateLeft --timeoutMs 4000 --maxCost 20 --searchSizeFactor 3 --repeats 3 \
+  --out "$OUT/one_rotateLeft.json" > "$OUT/one_rotateLeft.log" 2>&1
 
-echo "== 2. Measurement (maxCost=32, timeoutMs=15000, $REPS repetitions)"
-C="--maxCost 32 --timeoutMs 15000 --repetitions $REPS"
-L=$OUT/measurements/run_log.txt
-{ echo "started_utc=$(date -u +%FT%TZ)"; echo "node=$(node --version)"; echo "uptime_before: $(uptime)"; } > "$L"
-for c in insert_general append popBack prepend setAt; do
-  logged node $M --side mold --method $c --tasks "$OUT/regenerated/$c/tasks.json" $C --out "$OUT/measurements/mold_$c.json"
+: > "$OUT/baseline.jsonl"
+: > "$OUT/baseline_repeats.jsonl"
+for mn in setAt:2 append:3 insertAfterAt:2 removeAt:3 concat:2 swapAdjacentAt:2; do
+  m=${mn%%:*}
+  n=${mn##*:}
+  node "$paper/baseline/run.mjs" "$m" "$n" > "$OUT/baseline_$m.jsonl"
+  cat "$OUT/baseline_$m.jsonl" >> "$OUT/baseline.jsonl"
+  if node -e 'process.exit(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).success ? 0 : 1)' "$OUT/baseline_$m.jsonl"; then
+    for _ in 2 3; do
+      node "$paper/baseline/run.mjs" "$m" "$n" >> "$OUT/baseline_repeats.jsonl"
+    done
+  fi
+  rm "$OUT/baseline_$m.jsonl"
 done
-for m in insert append popBack setAt; do
-  logged node $M --side baseline --method $m --tasks $B --names $m-fixed-env-pair $C --out "$OUT/measurements/baseline_$m.json"
-done
-logged node $M --side baseline --method prepend --tasks $B --names prepend-fixed-env-pair,prepend-fixed-returnRef $C --out "$OUT/measurements/baseline_prepend.json"
-rm -f "$OUT/measurements/.step_output"
-{ echo "uptime_after: $(uptime)"; echo "finished_utc=$(date -u +%FT%TZ)"; } >> "$L"
-cp $R/2026-10-15-fixed-494d6d4/remeasure/summarize.mjs "$OUT/measurements/"
-node "$OUT/measurements/summarize.mjs" > /dev/null || fail "summarize.mjs"
-if [ "$REPS" = 10 ]; then
-  node scripts/evaluation/compare_measurement.mjs "$OUT/measurements" || fail "measurement does not reproduce the saved ones (see $OUT/measurements/comparison.json)"
-else
-  node scripts/evaluation/compare_measurement.mjs "$OUT/measurements" --tool-check || fail "tool check of the measurement (see $OUT/measurements/comparison.json)"
-fi
 
-echo "== 3. Same problem for MOLD and the baseline"
-for c in insert_general append popBack prepend setAt; do
-  mkdir -p "$OUT/baseline_spec/$c"
-  cp $R/2026-10-14-fresh-recording/$c/raw_request.json "$OUT/baseline_spec/$c/"
-done
-node $R/2026-10-14-fresh-recording/check_baseline_spec.mjs "$OUT/baseline_spec" || fail "check_baseline_spec.mjs"
-same "$OUT/baseline_spec/baseline_spec_check.json" $R/2026-10-14-fresh-recording/baseline_spec_check.json "baseline_spec_check.json"
-
-echo "== 4. rotateRight: re-run of the applied method (demonstrated and other inputs)"
-# The records include the known mismatches on inputs that were not demonstrated; equality with
-# them means those results were reproduced, not that the method is a right rotation.
-for v in rotate-right-494d6d4 rotate-right-4demos-494d6d4; do
-  mkdir -p "$OUT/$v/rotateRight"
-  cp $R/2026-10-15-$v/rotateRight/source_after.js "$OUT/$v/rotateRight/"
-  node $R/2026-10-15-$v/check_rotate.mjs "$OUT/$v/rotateRight" > /dev/null || fail "$v check_rotate.mjs"
-  same "$OUT/$v/rotateRight/node_rerun_result.json" $R/2026-10-15-$v/rotateRight/node_rerun_result.json "$v: node_rerun_result.json"
-done
-node $R/2026-10-15-rotate-right-4demos-494d6d4/diagnose_terms.mjs "$OUT/regenerated/rotateRight_4demos/tasks.json" "$OUT/rotate-right-4demos-494d6d4/diagnose_terms.json" > /dev/null || fail "diagnose_terms.mjs"
-same "$OUT/rotate-right-4demos-494d6d4/diagnose_terms.json" $R/2026-10-15-rotate-right-4demos-494d6d4/diagnose_terms.json "diagnose_terms.json"
-
-if [ "$REPS" = 10 ]; then
-  echo "Reproduction checks passed. Results: $OUT"
-else
-  echo "Tool check passed with REPS=$REPS; this is not a reproduction of the 10-repetition measurement. Results: $OUT"
-fi
+node "$paper/baseline/heldout.mjs" "$OUT/baseline.jsonl"
+node "$root/scripts/evaluation/compare_paper_table.mjs" "$OUT"

@@ -1,0 +1,179 @@
+{
+  "configs": [
+    {
+      "slug": "mold_dll_setAt",
+      "seq": "orig",
+      "method": "setAt",
+      "n": 1,
+      "opsPerDemo": [
+        2
+      ]
+    },
+    {
+      "slug": "mold_dll_append",
+      "seq": "orig",
+      "method": "append",
+      "n": 1,
+      "opsPerDemo": [
+        5
+      ]
+    },
+    {
+      "slug": "mold_dll_insertAfterAt",
+      "seq": "orig",
+      "method": "insertAfterAt",
+      "n": 1,
+      "opsPerDemo": [
+        7
+      ]
+    },
+    {
+      "slug": "mold_dll_removeAt",
+      "seq": "orig",
+      "method": "removeAt",
+      "n": 1,
+      "opsPerDemo": [
+        2
+      ]
+    },
+    {
+      "slug": "mold_dll_concat",
+      "seq": "orig",
+      "method": "concat",
+      "n": 1,
+      "opsPerDemo": [
+        2
+      ]
+    },
+    {
+      "slug": "mold_dll_swapAdjacentAt",
+      "seq": "orig",
+      "method": "swapAdjacentAt",
+      "n": 1,
+      "opsPerDemo": [
+        6
+      ]
+    },
+    {
+      "slug": "mold_uf_union",
+      "seq": "sh",
+      "method": "union",
+      "n": 1,
+      "opsPerDemo": [
+        1
+      ]
+    },
+    {
+      "slug": "mold_tree_rotateLeft",
+      "seq": "sh",
+      "method": "rotateLeft",
+      "n": 1,
+      "opsPerDemo": [
+        3
+      ]
+    },
+    {
+      "slug": "mold_dll_setAt",
+      "seq": "orig",
+      "method": "setAt",
+      "n": 2,
+      "opsPerDemo": [
+        2,
+        2
+      ]
+    },
+    {
+      "slug": "mold_dll_append",
+      "seq": "orig",
+      "method": "append",
+      "n": 2,
+      "opsPerDemo": [
+        5,
+        5
+      ]
+    },
+    {
+      "slug": "mold_dll_append",
+      "seq": "orig",
+      "method": "append",
+      "n": 3,
+      "opsPerDemo": [
+        5,
+        5,
+        5
+      ]
+    },
+    {
+      "slug": "mold_dll_insertAfterAt",
+      "seq": "orig",
+      "method": "insertAfterAt",
+      "n": 2,
+      "opsPerDemo": [
+        7,
+        7
+      ]
+    },
+    {
+      "slug": "mold_dll_removeAt",
+      "seq": "orig",
+      "method": "removeAt",
+      "n": 2,
+      "opsPerDemo": [
+        2,
+        2
+      ]
+    },
+    {
+      "slug": "mold_dll_removeAt",
+      "seq": "orig",
+      "method": "removeAt",
+      "n": 3,
+      "opsPerDemo": [
+        2,
+        2,
+        2
+      ]
+    },
+    {
+      "slug": "mold_dll_concat",
+      "seq": "orig",
+      "method": "concat",
+      "n": 2,
+      "opsPerDemo": [
+        2,
+        2
+      ]
+    },
+    {
+      "slug": "mold_dll_swapAdjacentAt",
+      "seq": "orig",
+      "method": "swapAdjacentAt",
+      "n": 2,
+      "opsPerDemo": [
+        6,
+        6
+      ]
+    },
+    {
+      "slug": "mold_uf_union",
+      "seq": "sh",
+      "method": "union",
+      "n": 2,
+      "opsPerDemo": [
+        1,
+        1
+      ]
+    },
+    {
+      "slug": "mold_uf_union",
+      "seq": "sh",
+      "method": "union",
+      "n": 3,
+      "opsPerDemo": [
+        1,
+        1,
+        1
+      ]
+    }
+  ]
+}

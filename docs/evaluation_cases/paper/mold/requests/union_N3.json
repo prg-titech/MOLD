@@ -1,0 +1,350 @@
+{
+  "method_calls": [
+    {
+      "callLabel": "c0",
+      "contextSensitiveID": "main",
+      "receiverObject": "a0",
+      "receiverClassName": "UFNode",
+      "methodName": "union",
+      "methodParamNames": [
+        "other"
+      ],
+      "arguments": [
+        {
+          "ref": "b2"
+        }
+      ],
+      "operations": [
+        {
+          "editType": "addEdge",
+          "from": "a0",
+          "label": "parent",
+          "to": "b0"
+        }
+      ]
+    },
+    {
+      "callLabel": "c1",
+      "contextSensitiveID": "main",
+      "receiverObject": "a2",
+      "receiverClassName": "UFNode",
+      "methodName": "union",
+      "methodParamNames": [
+        "other"
+      ],
+      "arguments": [
+        {
+          "ref": "b0"
+        }
+      ],
+      "operations": [
+        {
+          "editType": "addEdge",
+          "from": "a0",
+          "label": "parent",
+          "to": "b0"
+        }
+      ]
+    },
+    {
+      "callLabel": "c2",
+      "contextSensitiveID": "main",
+      "receiverObject": "a3",
+      "receiverClassName": "UFNode",
+      "methodName": "union",
+      "methodParamNames": [
+        "other"
+      ],
+      "arguments": [
+        {
+          "ref": "b1"
+        }
+      ],
+      "operations": [
+        {
+          "editType": "addEdge",
+          "from": "a0",
+          "label": "parent",
+          "to": "b0"
+        }
+      ]
+    }
+  ],
+  "vis_graph": {
+    "nodes": [],
+    "edges": []
+  },
+  "validation": {
+    "version": 3,
+    "classes": [
+      {
+        "name": "UFNode",
+        "source": "class UFNode {}",
+        "instance": {
+          "val": {
+            "undefined": true
+          },
+          "parent": null
+        }
+      }
+    ],
+    "cases": [
+      {
+        "callLabel": "c0",
+        "contextSensitiveID": "main",
+        "objects": [
+          {
+            "id": "a0",
+            "className": "UFNode",
+            "fields": {
+              "val": 517,
+              "parent": null
+            }
+          },
+          {
+            "id": "a1",
+            "className": "UFNode",
+            "fields": {
+              "val": 233,
+              "parent": {
+                "ref": "a0"
+              }
+            }
+          },
+          {
+            "id": "b0",
+            "className": "UFNode",
+            "fields": {
+              "val": 709,
+              "parent": null
+            }
+          },
+          {
+            "id": "b1",
+            "className": "UFNode",
+            "fields": {
+              "val": 151,
+              "parent": {
+                "ref": "b0"
+              }
+            }
+          },
+          {
+            "id": "b2",
+            "className": "UFNode",
+            "fields": {
+              "val": 863,
+              "parent": {
+                "ref": "b1"
+              }
+            }
+          },
+          {
+            "id": "b3",
+            "className": "UFNode",
+            "fields": {
+              "val": 349,
+              "parent": {
+                "ref": "b0"
+              }
+            }
+          }
+        ],
+        "values": {
+          "a0-val": 517,
+          "a1-val": 233,
+          "b0-val": 709,
+          "b1-val": 151,
+          "b2-val": 863,
+          "b3-val": 349
+        },
+        "arguments": [
+          {
+            "ref": "b2"
+          }
+        ]
+      },
+      {
+        "callLabel": "c1",
+        "contextSensitiveID": "main",
+        "objects": [
+          {
+            "id": "a0",
+            "className": "UFNode",
+            "fields": {
+              "val": 421,
+              "parent": null
+            }
+          },
+          {
+            "id": "a1",
+            "className": "UFNode",
+            "fields": {
+              "val": 677,
+              "parent": {
+                "ref": "a0"
+              }
+            }
+          },
+          {
+            "id": "a2",
+            "className": "UFNode",
+            "fields": {
+              "val": 193,
+              "parent": {
+                "ref": "a1"
+              }
+            }
+          },
+          {
+            "id": "a3",
+            "className": "UFNode",
+            "fields": {
+              "val": 811,
+              "parent": {
+                "ref": "a0"
+              }
+            }
+          },
+          {
+            "id": "b0",
+            "className": "UFNode",
+            "fields": {
+              "val": 307,
+              "parent": null
+            }
+          },
+          {
+            "id": "b1",
+            "className": "UFNode",
+            "fields": {
+              "val": 559,
+              "parent": {
+                "ref": "b0"
+              }
+            }
+          },
+          {
+            "id": "c0",
+            "className": "UFNode",
+            "fields": {
+              "val": 947,
+              "parent": null
+            }
+          }
+        ],
+        "values": {
+          "a0-val": 421,
+          "a1-val": 677,
+          "a2-val": 193,
+          "a3-val": 811,
+          "b0-val": 307,
+          "b1-val": 559,
+          "c0-val": 947
+        },
+        "arguments": [
+          {
+            "ref": "b0"
+          }
+        ]
+      },
+      {
+        "callLabel": "c2",
+        "contextSensitiveID": "main",
+        "objects": [
+          {
+            "id": "a0",
+            "className": "UFNode",
+            "fields": {
+              "val": 613,
+              "parent": null
+            }
+          },
+          {
+            "id": "a1",
+            "className": "UFNode",
+            "fields": {
+              "val": 281,
+              "parent": {
+                "ref": "a0"
+              }
+            }
+          },
+          {
+            "id": "a2",
+            "className": "UFNode",
+            "fields": {
+              "val": 739,
+              "parent": {
+                "ref": "a1"
+              }
+            }
+          },
+          {
+            "id": "a3",
+            "className": "UFNode",
+            "fields": {
+              "val": 167,
+              "parent": {
+                "ref": "a2"
+              }
+            }
+          },
+          {
+            "id": "a4",
+            "className": "UFNode",
+            "fields": {
+              "val": 991,
+              "parent": {
+                "ref": "a1"
+              }
+            }
+          },
+          {
+            "id": "b0",
+            "className": "UFNode",
+            "fields": {
+              "val": 457,
+              "parent": null
+            }
+          },
+          {
+            "id": "b1",
+            "className": "UFNode",
+            "fields": {
+              "val": 823,
+              "parent": {
+                "ref": "b0"
+              }
+            }
+          },
+          {
+            "id": "b2",
+            "className": "UFNode",
+            "fields": {
+              "val": 211,
+              "parent": {
+                "ref": "b0"
+              }
+            }
+          }
+        ],
+        "values": {
+          "a0-val": 613,
+          "a1-val": 281,
+          "a2-val": 739,
+          "a3-val": 167,
+          "a4-val": 991,
+          "b0-val": 457,
+          "b1-val": 823,
+          "b2-val": 211
+        },
+        "arguments": [
+          {
+            "ref": "b1"
+          }
+        ]
+      }
+    ]
+  }
+}

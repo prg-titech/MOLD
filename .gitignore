@@ -7,3 +7,5 @@ node_modules/
 /Kanon/dist/
 /Kanon/package-lock.json
 /external/escher-ts/dist/
+
+/.local-evaluation-records/

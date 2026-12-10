@@ -1,0 +1,387 @@
+{
+  "results": [
+    {
+      "slug": "mold_dll_setAt",
+      "seq": "orig",
+      "n": 2,
+      "opsPerDemo": [
+        2,
+        2
+      ],
+      "passAll": true,
+      "runs": [
+        {
+          "passAll": true,
+          "rejectedAtTemplate": false,
+          "validation": "passed",
+          "holes": 2,
+          "hasNth": false,
+          "heldout": {
+            "agree": 132,
+            "total": 132
+          },
+          "escherResults": [
+            {
+              "name": "setAt_h0",
+              "success": true,
+              "rendered": "setAt_h0(@thisRef: Ref[Object<DLNode>], @nodeHeap: List[Object<DLNode>], @nextHeap: List[Object<DLNode>], @prevHeap: List[Object<DLNode>], @valHeap: List[Int], @i: Int, @v: Int): Ref[Object<DLNode>] =\n  if isZero(@i) then @thisRef else nextOf(setAt_h0(@thisRef, @nodeHeap, @nextHeap, @prevHeap, @valHeap, dec(@i), @v), @nodeHeap, @nodeHeap)"
+            },
+            {
+              "name": "setAt_h1",
+              "success": true,
+              "rendered": "setAt_h1(@thisRef: Ref[Object<DLNode>], @nodeHeap: List[Object<DLNode>], @nextHeap: List[Object<DLNode>], @prevHeap: List[Object<DLNode>], @valHeap: List[Int], @i: Int, @v: Int, @hole0: Ref[Object<DLNode>]): Int =\n  @v"
+            }
+          ],
+          "composedMethodCode": "setAt(i, v) {\n    const hole0 = this.setAt_h0(i, v);\n    const hole1 = this.setAt_h1(i, v, hole0);\n    hole0.val = hole1;\n}"
+        }
+      ],
+      "msRuns": [
+        308,
+        248,
+        241
+      ]
+    },
+    {
+      "slug": "mold_dll_append",
+      "seq": "orig",
+      "n": 2,
+      "opsPerDemo": [
+        5,
+        5
+      ],
+      "passAll": false,
+      "runs": [
+        {
+          "passAll": false,
+          "rejectedAtTemplate": false,
+          "validation": "passed",
+          "holes": 2,
+          "hasNth": false,
+          "heldout": {
+            "agree": 6,
+            "total": 24
+          }
+        }
+      ],
+      "msRuns": [
+        31
+      ]
+    },
+    {
+      "slug": "mold_dll_append",
+      "seq": "orig",
+      "n": 3,
+      "opsPerDemo": [
+        5,
+        5,
+        5
+      ],
+      "passAll": true,
+      "runs": [
+        {
+          "passAll": true,
+          "rejectedAtTemplate": false,
+          "validation": "passed",
+          "holes": 2,
+          "hasNth": false,
+          "heldout": {
+            "agree": 24,
+            "total": 24
+          },
+          "escherResults": [
+            {
+              "name": "append_h0",
+              "success": true,
+              "rendered": "append_h0(@thisRef: Ref[Object<DLNode>], @nodeHeap: List[Object<DLNode>], @nextHeap: List[Object<DLNode>], @prevHeap: List[Object<DLNode>], @valHeap: List[Int], @v: Int, @created0: Ref[Object<DLNode>]): Int =\n  @v"
+            },
+            {
+              "name": "append_h1",
+              "success": true,
+              "rendered": "append_h1(@thisRef: Ref[Object<DLNode>], @nodeHeap: List[Object<DLNode>], @nextHeap: List[Object<DLNode>], @prevHeap: List[Object<DLNode>], @valHeap: List[Int], @v: Int, @created0: Ref[Object<DLNode>], @hole0: Int): Ref[Object<DLNode>] =\n  if isNull(nextOf(@thisRef, @nodeHeap, @nodeHeap)) then @thisRef else append_h1(nextOf(@thisRef, @nodeHeap, @nodeHeap), @nodeHeap, @nextHeap, @prevHeap, @valHeap, @v, @created0, @hole0)"
+            }
+          ],
+          "composedMethodCode": "append(v) {\n    const created0 = new DLNode();\n    const hole0 = this.append_h0(v, created0);\n    const hole1 = this.append_h1(v, created0, hole0);\n    created0.val = hole0;\n    created0.prev = hole1;\n    hole1.next = created0;\n}"
+        }
+      ],
+      "msRuns": [
+        3048,
+        2872,
+        2751
+      ]
+    },
+    {
+      "slug": "mold_dll_insertAfterAt",
+      "seq": "orig",
+      "n": 2,
+      "opsPerDemo": [
+        7,
+        7
+      ],
+      "passAll": true,
+      "runs": [
+        {
+          "passAll": true,
+          "rejectedAtTemplate": false,
+          "validation": "passed",
+          "holes": 3,
+          "hasNth": false,
+          "heldout": {
+            "agree": 108,
+            "total": 108
+          },
+          "escherResults": [
+            {
+              "name": "insertAfterAt_h0",
+              "success": true,
+              "rendered": "insertAfterAt_h0(@thisRef: Ref[Object<DLNode>], @nodeHeap: List[Object<DLNode>], @nextHeap: List[Object<DLNode>], @prevHeap: List[Object<DLNode>], @valHeap: List[Int], @i: Int, @v: Int, @created0: Ref[Object<DLNode>]): Int =\n  @v"
+            },
+            {
+              "name": "insertAfterAt_h1",
+              "success": true,
+              "rendered": "insertAfterAt_h1(@thisRef: Ref[Object<DLNode>], @nodeHeap: List[Object<DLNode>], @nextHeap: List[Object<DLNode>], @prevHeap: List[Object<DLNode>], @valHeap: List[Int], @i: Int, @v: Int, @created0: Ref[Object<DLNode>], @hole0: Int): Ref[Object<DLNode>] =\n  if isZero(@i) then @thisRef else nextOf(insertAfterAt_h1(@thisRef, @nodeHeap, @nextHeap, @prevHeap, @valHeap, dec(@i), @v, @created0, @hole0), @nodeHeap, @nodeHeap)"
+            },
+            {
+              "name": "insertAfterAt_h2",
+              "success": true,
+              "rendered": "insertAfterAt_h2(@thisRef: Ref[Object<DLNode>], @nodeHeap: List[Object<DLNode>], @nextHeap: List[Object<DLNode>], @prevHeap: List[Object<DLNode>], @valHeap: List[Int], @i: Int, @v: Int, @created0: Ref[Object<DLNode>], @hole0: Int, @hole1: Ref[Object<DLNode>]): Ref[Object<DLNode>] =\n  nextOf(@hole1, @nodeHeap, @nodeHeap)"
+            }
+          ],
+          "composedMethodCode": "insertAfterAt(i, v) {\n    const created0 = new DLNode();\n    const hole0 = this.insertAfterAt_h0(i, v, created0);\n    const hole1 = this.insertAfterAt_h1(i, v, created0, hole0);\n    const hole2 = this.insertAfterAt_h2(i, v, created0, hole0, hole1);\n    created0.val = hole0;\n    created0.prev = hole1;\n    created0.next = hole2;\n    hole1.next = created0;\n    hole2.prev = created0;\n}"
+        }
+      ],
+      "msRuns": [
+        3912,
+        3853,
+        3825
+      ]
+    },
+    {
+      "slug": "mold_dll_removeAt",
+      "seq": "orig",
+      "n": 2,
+      "opsPerDemo": [
+        2,
+        2
+      ],
+      "passAll": false,
+      "runs": [
+        {
+          "passAll": false,
+          "rejectedAtTemplate": false,
+          "validation": "passed",
+          "holes": 2,
+          "hasNth": false,
+          "heldout": {
+            "agree": 69,
+            "total": 87
+          }
+        }
+      ],
+      "msRuns": [
+        437
+      ]
+    },
+    {
+      "slug": "mold_dll_removeAt",
+      "seq": "orig",
+      "n": 3,
+      "opsPerDemo": [
+        2,
+        2,
+        2
+      ],
+      "passAll": true,
+      "runs": [
+        {
+          "passAll": true,
+          "rejectedAtTemplate": false,
+          "validation": "passed",
+          "holes": 2,
+          "hasNth": false,
+          "heldout": {
+            "agree": 87,
+            "total": 87
+          },
+          "escherResults": [
+            {
+              "name": "removeAt_h0",
+              "success": true,
+              "rendered": "removeAt_h0(@thisRef: Ref[Object<DLNode>], @nodeHeap: List[Object<DLNode>], @nextHeap: List[Object<DLNode>], @prevHeap: List[Object<DLNode>], @valHeap: List[Int], @i: Int): Ref[Object<DLNode>] =\n  if isZero(dec(@i)) then @thisRef else nextOf(removeAt_h0(@thisRef, @nodeHeap, @nextHeap, @prevHeap, @valHeap, dec(@i)), @nodeHeap, @nodeHeap)"
+            },
+            {
+              "name": "removeAt_h1",
+              "success": true,
+              "rendered": "removeAt_h1(@thisRef: Ref[Object<DLNode>], @nodeHeap: List[Object<DLNode>], @nextHeap: List[Object<DLNode>], @prevHeap: List[Object<DLNode>], @valHeap: List[Int], @i: Int, @hole0: Ref[Object<DLNode>]): Ref[Object<DLNode>] =\n  nextOf(nextOf(@hole0, @nodeHeap, @nodeHeap), @nodeHeap, @nodeHeap)"
+            }
+          ],
+          "composedMethodCode": "removeAt(i) {\n    const hole0 = this.removeAt_h0(i);\n    const hole1 = this.removeAt_h1(i, hole0);\n    hole0.next = hole1;\n    hole1.prev = hole0;\n}"
+        }
+      ],
+      "msRuns": [
+        639,
+        598,
+        585
+      ]
+    },
+    {
+      "slug": "mold_dll_concat",
+      "seq": "orig",
+      "n": 2,
+      "opsPerDemo": [
+        2,
+        2
+      ],
+      "passAll": true,
+      "runs": [
+        {
+          "passAll": true,
+          "rejectedAtTemplate": false,
+          "validation": "passed",
+          "holes": 2,
+          "hasNth": false,
+          "heldout": {
+            "agree": 72,
+            "total": 72
+          },
+          "escherResults": [
+            {
+              "name": "concat_h0",
+              "success": true,
+              "rendered": "concat_h0(@thisRef: Ref[Object<DLNode>], @nodeHeap: List[Object<DLNode>], @nextHeap: List[Object<DLNode>], @prevHeap: List[Object<DLNode>], @valHeap: List[Int], @other: Ref[Object<DLNode>]): Ref[Object<DLNode>] =\n  if isNull(nextOf(@thisRef, @nodeHeap, @nodeHeap)) then @thisRef else concat_h0(nextOf(@thisRef, @nodeHeap, @nodeHeap), @nodeHeap, @nextHeap, @prevHeap, @valHeap, @other)"
+            },
+            {
+              "name": "concat_h1",
+              "success": true,
+              "rendered": "concat_h1(@thisRef: Ref[Object<DLNode>], @nodeHeap: List[Object<DLNode>], @nextHeap: List[Object<DLNode>], @prevHeap: List[Object<DLNode>], @valHeap: List[Int], @other: Ref[Object<DLNode>], @hole0: Ref[Object<DLNode>]): Ref[Object<DLNode>] =\n  @other"
+            }
+          ],
+          "composedMethodCode": "concat(other) {\n    const hole0 = this.concat_h0(other);\n    const hole1 = this.concat_h1(other, hole0);\n    hole0.next = hole1;\n    hole1.prev = hole0;\n}"
+        }
+      ],
+      "msRuns": [
+        514,
+        463,
+        470
+      ]
+    },
+    {
+      "slug": "mold_dll_swapAdjacentAt",
+      "seq": "orig",
+      "n": 2,
+      "opsPerDemo": [
+        6,
+        6
+      ],
+      "passAll": true,
+      "runs": [
+        {
+          "passAll": true,
+          "rejectedAtTemplate": false,
+          "validation": "passed",
+          "holes": 4,
+          "hasNth": false,
+          "heldout": {
+            "agree": 69,
+            "total": 69
+          },
+          "escherResults": [
+            {
+              "name": "swapAdjacentAt_h0",
+              "success": true,
+              "rendered": "swapAdjacentAt_h0(@thisRef: Ref[Object<DLNode>], @nodeHeap: List[Object<DLNode>], @nextHeap: List[Object<DLNode>], @prevHeap: List[Object<DLNode>], @valHeap: List[Int], @i: Int): Ref[Object<DLNode>] =\n  if isZero(dec(@i)) then @thisRef else nextOf(swapAdjacentAt_h0(@thisRef, @nodeHeap, @nextHeap, @prevHeap, @valHeap, dec(@i)), @nodeHeap, @nodeHeap)"
+            },
+            {
+              "name": "swapAdjacentAt_h1",
+              "success": true,
+              "rendered": "swapAdjacentAt_h1(@thisRef: Ref[Object<DLNode>], @nodeHeap: List[Object<DLNode>], @nextHeap: List[Object<DLNode>], @prevHeap: List[Object<DLNode>], @valHeap: List[Int], @i: Int, @hole0: Ref[Object<DLNode>]): Ref[Object<DLNode>] =\n  nextOf(nextOf(@hole0, @nodeHeap, @nodeHeap), @nodeHeap, @nodeHeap)"
+            },
+            {
+              "name": "swapAdjacentAt_h2",
+              "success": true,
+              "rendered": "swapAdjacentAt_h2(@thisRef: Ref[Object<DLNode>], @nodeHeap: List[Object<DLNode>], @nextHeap: List[Object<DLNode>], @prevHeap: List[Object<DLNode>], @valHeap: List[Int], @i: Int, @hole0: Ref[Object<DLNode>], @hole1: Ref[Object<DLNode>]): Ref[Object<DLNode>] =\n  nextOf(@hole0, @nodeHeap, @nodeHeap)"
+            },
+            {
+              "name": "swapAdjacentAt_h3",
+              "success": true,
+              "rendered": "swapAdjacentAt_h3(@thisRef: Ref[Object<DLNode>], @nodeHeap: List[Object<DLNode>], @nextHeap: List[Object<DLNode>], @prevHeap: List[Object<DLNode>], @valHeap: List[Int], @i: Int, @hole0: Ref[Object<DLNode>], @hole1: Ref[Object<DLNode>], @hole2: Ref[Object<DLNode>]): Ref[Object<DLNode>] =\n  nextOf(@hole1, @nodeHeap, @nodeHeap)"
+            }
+          ],
+          "composedMethodCode": "swapAdjacentAt(i) {\n    const hole0 = this.swapAdjacentAt_h0(i);\n    const hole1 = this.swapAdjacentAt_h1(i, hole0);\n    const hole2 = this.swapAdjacentAt_h2(i, hole0, hole1);\n    const hole3 = this.swapAdjacentAt_h3(i, hole0, hole1, hole2);\n    hole0.next = hole1;\n    hole2.prev = hole1;\n    hole2.next = hole3;\n    hole1.prev = hole0;\n    hole1.next = hole2;\n    hole3.prev = hole2;\n}"
+        }
+      ],
+      "msRuns": [
+        795,
+        761,
+        822
+      ]
+    },
+    {
+      "slug": "mold_uf_union",
+      "seq": "sh",
+      "n": 2,
+      "opsPerDemo": [
+        1,
+        1
+      ],
+      "passAll": false,
+      "runs": [
+        {
+          "passAll": false,
+          "rejectedAtTemplate": false,
+          "validation": "passed",
+          "holes": 2,
+          "hasNth": false,
+          "heldout": {
+            "agree": 0,
+            "total": 5
+          }
+        }
+      ],
+      "msRuns": [
+        66
+      ]
+    },
+    {
+      "slug": "mold_uf_union",
+      "seq": "sh",
+      "n": 3,
+      "opsPerDemo": [
+        1,
+        1,
+        1
+      ],
+      "passAll": true,
+      "runs": [
+        {
+          "passAll": true,
+          "rejectedAtTemplate": false,
+          "validation": "passed",
+          "holes": 2,
+          "hasNth": false,
+          "heldout": {
+            "agree": 5,
+            "total": 5
+          },
+          "escherResults": [
+            {
+              "name": "union_h0",
+              "success": true,
+              "rendered": "union_h0(@thisRef: Ref[Object<UFNode>], @nodeHeap: List[Object<UFNode>], @parentHeap: List[Object<UFNode>], @valHeap: List[Int], @other: Ref[Object<UFNode>]): Ref[Object<UFNode>] =\n  if isNull(parentOf(@thisRef, @nodeHeap, @nodeHeap)) then @thisRef else union_h0(parentOf(@thisRef, @nodeHeap, @nodeHeap), @nodeHeap, @parentHeap, @valHeap, @other)"
+            },
+            {
+              "name": "union_h1",
+              "success": true,
+              "rendered": "union_h1(@thisRef: Ref[Object<UFNode>], @nodeHeap: List[Object<UFNode>], @parentHeap: List[Object<UFNode>], @valHeap: List[Int], @other: Ref[Object<UFNode>], @hole0: Ref[Object<UFNode>]): Ref[Object<UFNode>] =\n  if isNull(parentOf(@other, @nodeHeap, @nodeHeap)) then @other else union_h1(@thisRef, @nodeHeap, @parentHeap, @valHeap, parentOf(@other, @nodeHeap, @nodeHeap), @hole0)"
+            }
+          ],
+          "composedMethodCode": "union(other) {\n    const hole0 = this.union_h0(other);\n    const hole1 = this.union_h1(other, hole0);\n    hole0.parent = hole1;\n}"
+        }
+      ],
+      "msRuns": [
+        100,
+        96,
+        101
+      ]
+    }
+  ]
+}
