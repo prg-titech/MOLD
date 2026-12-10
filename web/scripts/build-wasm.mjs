@@ -27,7 +27,7 @@ const ensureTool = (tool) => {
   if (result.status !== 0) {
     console.error(
       `${tool} is required. Install wasm-bindgen-cli at the same version as wasm-bindgen in Cargo.lock ` +
-        "(cargo install wasm-bindgen-cli --version <version> --locked); see docs/TESTS.md.",
+        "(cargo install wasm-bindgen-cli --version <version> --locked); see README.md.",
     );
     process.exit(1);
   }
