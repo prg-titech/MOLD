@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { anyArgSmaller, ComponentImpl, recursiveImpl } from "../../src/components/component.js";
-import { showTerm, type Term, varTerm } from "../../src/types/term.js";
-import { tyInt, tyList, typeVar } from "../../src/types/type.js";
-import { type TermValue, valueError, valueInt, valueList } from "../../src/types/value.js";
+import { componentTerm, ifTerm, showTerm, type Term, varTerm } from "../../src/types/term.js";
+import { tyBool, tyInt, tyList, typeVar } from "../../src/types/type.js";
+import { type TermValue, valueBool, valueError, valueInt, valueList } from "../../src/types/value.js";
 import { AscendRecSynthesizer } from "../../src/synthesis/ascendrec/synthesizer.js";
 import { createLengthComponents } from "../helpers/length-fixture.js";
 
@@ -167,5 +167,129 @@ describe("ascendrec synthesizer", () => {
     });
     const relaxed = relaxedSynth.synthesize("f", [], [], tyInt, new Map([["alwaysErr", alwaysErr]]), examples);
     expect(relaxed).not.toBeNull();
+  });
+
+  it("assigns cost 0 to passthrough recursive args by default and preserves standard mode", () => {
+    const { isNil, tail } = createLengthComponents();
+    const first = new ComponentImpl(
+      "first",
+      [tyList(tyInt)],
+      tyInt,
+      (args) => {
+        const xs = args[0];
+        return xs?.tag === "list" && xs.elems.length > 0 ? xs.elems[0]! : valueError;
+      },
+    );
+    const add = new ComponentImpl(
+      "add",
+      [tyInt, tyInt],
+      tyInt,
+      (args) => {
+        const a = args[0];
+        const b = args[1];
+        return a?.tag === "int" && b?.tag === "int" ? valueInt(a.value + b.value) : valueError;
+      },
+    );
+    const env = new Map([
+      ["isNil", isNil],
+      ["tail", tail],
+      ["first", first],
+      ["add", add],
+    ]);
+
+    const examples: readonly (readonly [readonly TermValue[], TermValue])[] = [
+      [[valueList([]), valueInt(10)], valueInt(10)],
+      [[valueList([valueInt(3)]), valueInt(10)], valueInt(13)],
+      [[valueList([valueInt(2), valueInt(5)]), valueInt(10)], valueInt(17)],
+    ];
+
+    const passthroughSynth = new AscendRecSynthesizer({
+      maxCost: 6,
+      searchSizeFactor: 3,
+      timeoutMs: 10000,
+      argListCompare: anyArgSmaller,
+    });
+    const ptResult = passthroughSynth.synthesize("sumWith", [tyList(tyInt), tyInt], ["xs", "base"], tyInt, env, examples);
+    expect(ptResult).not.toBeNull();
+    // sumWith(tail(@xs), @base) has cost 1 (call) + 2 (tail(@xs)) + 0 (passthrough @base) = 3 in passthrough mode vs 4 in standard mode.
+    expect(showTerm(ptResult!.program.body)).toContain("sumWith(tail(@xs), @base)");
+
+    const standardSynth = new AscendRecSynthesizer({
+      maxCost: 8,
+      searchSizeFactor: 3,
+      timeoutMs: 10000,
+      argListCompare: anyArgSmaller,
+      recursiveArgCostMode: "standard",
+    });
+    const stdResult = standardSynth.synthesize("sumWith", [tyList(tyInt), tyInt], ["xs", "base"], tyInt, env, examples);
+    expect(stdResult).not.toBeNull();
+    expect(ptResult!.program.cost).toBeLessThan(stdResult!.program.cost);
+  });
+
+  it("returns valueError instead of throwing RangeError when recursiveImpl overflows the call stack", () => {
+    const isZero = new ComponentImpl("isZero", [tyInt], tyBool, (args) => {
+      const n = args[0];
+      return n?.tag === "int" ? valueBool(n.value === 0) : valueError;
+    });
+    const dec = new ComponentImpl("dec", [tyInt], tyInt, (args) => {
+      const n = args[0];
+      return n?.tag === "int" ? valueInt(n.value - 1) : valueError;
+    });
+    const env = new Map([
+      ["isZero", isZero],
+      ["dec", dec],
+    ]);
+    const body: Term = ifTerm(
+      componentTerm("isZero", [varTerm("n")]),
+      varTerm("n"),
+      componentTerm("countdown", [componentTerm("dec", [varTerm("n")])]),
+    );
+    const impl = recursiveImpl(
+      { name: "countdown", argNames: ["n"], inputTypes: [tyInt], returnType: tyInt },
+      env,
+      anyArgSmaller,
+      body,
+      { maxRecursionDepth: Number.POSITIVE_INFINITY },
+    );
+
+    expect(impl.executeEfficient([valueInt(100000)])).toEqual(valueError);
+    expect(impl.executeEfficient([valueInt(3)])).toEqual(valueInt(0));
+  });
+
+  it("rejects recursion deeper than the depth limit without caching the cut-off", () => {
+    const isZero = new ComponentImpl("isZero", [tyInt], tyBool, (args) => {
+      const n = args[0];
+      return n?.tag === "int" ? valueBool(n.value === 0) : valueError;
+    });
+    const dec = new ComponentImpl("dec", [tyInt], tyInt, (args) => {
+      const n = args[0];
+      return n?.tag === "int" ? valueInt(n.value - 1) : valueError;
+    });
+    const env = new Map([
+      ["isZero", isZero],
+      ["dec", dec],
+    ]);
+    // walk(a, b) counts b down to 0, then a down to 0, one call per step.
+    const body: Term = ifTerm(
+      componentTerm("isZero", [varTerm("b")]),
+      ifTerm(
+        componentTerm("isZero", [varTerm("a")]),
+        varTerm("a"),
+        componentTerm("walk", [componentTerm("dec", [varTerm("a")]), varTerm("b")]),
+      ),
+      componentTerm("walk", [varTerm("a"), componentTerm("dec", [varTerm("b")])]),
+    );
+    const impl = recursiveImpl(
+      { name: "walk", argNames: ["a", "b"], inputTypes: [tyInt, tyInt], returnType: tyInt },
+      env,
+      anyArgSmaller,
+      body,
+      { maxRecursionDepth: 10 },
+    );
+
+    // walk(5, 8) needs 15 nested calls and passes through walk(5, 0) on the way.
+    expect(impl.executeEfficient([valueInt(5), valueInt(8)])).toEqual(valueError);
+    // Evaluated on its own, walk(5, 0) needs 6 calls; the earlier cut-off must not be reused.
+    expect(impl.executeEfficient([valueInt(5), valueInt(0)])).toEqual(valueInt(0));
   });
 });

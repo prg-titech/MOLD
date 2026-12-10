@@ -198,6 +198,16 @@ So for tasks that should synthesize recursion, examples and encodings must make 
 For `Ref` values, the order uses absolute value (as for `Int`); e.g. `3 -> 2 -> 1 -> 0` is
 decreasing, while `0 -> 1 -> 2` is not, and neither is `0 -> -1` (`|-1| > |0|`).
 
+### 再帰呼び出しの引数のコストと入れ子の上限（MOLD での既定）
+
+- `recursiveArgCostMode`（AscendRec、既定 `"passthrough"`）：再帰呼び出しの引数のうち、元の引数を同じ位置にそのまま渡すものをコスト0として数える。
+  変える引数のコストだけで再帰呼び出しの大きさが決まるため、ヒープなど変えない引数の多いタスクでも再帰呼び出しを小さいコストで列挙できる。
+  `"standard"` にすると、すべての引数のコストを数える従来の方式になる。
+  MOLD のアダプタ（`runtime/refsyn-escher-adapter.mjs`）では、環境変数 `ESCHER_TS_RECURSIVE_ARG_COST=standard` で切り替えられる。
+- 候補を評価するときの再帰呼び出しの入れ子は256段までとする（`recursiveImpl` の `maxRecursionDepth`、既定 `defaultMaxRecursionDepth = 256`）。
+  これを超えた場合と、JavaScript のスタックが溢れた場合（`RangeError`）は、その引数での値をエラー値とし、結果をキャッシュしない。
+  整数の引数を尺度とする場合に、大きな値を1ずつ減らして再帰する候補の評価に時間を使わず、早く棄却するためである。
+
 ## Adding a New Task
 
 1. Add a JSON file to `examples/benchmarks-pure/`, `examples/benchmarks-dllist/`, or `examples/benchmarks-points/`
