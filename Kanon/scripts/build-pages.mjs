@@ -19,11 +19,12 @@ const frontendPackages = [
   "vis",
 ];
 
-const copyRecursive = async (from, to) => {
+const copyRecursive = async (from, to, filter) => {
   await mkdir(dirname(to), { recursive: true });
   await cp(from, to, {
     recursive: true,
     force: true,
+    filter,
   });
 };
 
@@ -50,19 +51,28 @@ if (existsSync(runtimeBuildDir)) {
 
 await writeFile(resolve(distDir, "index.html"), indexHtml);
 
-for (const relativePath of ["src", "examples", "json"]) {
+await copyRecursive(
+  resolve(rootDir, "src"),
+  resolve(distDir, "src"),
+  (source) => source !== resolve(rootDir, "src/js/test"),
+);
+
+for (const relativePath of ["examples", "json"]) {
   await copyRecursive(resolve(rootDir, relativePath), resolve(distDir, relativePath));
 }
 
-await copyRecursive(
-  resolve(rootDir, "external/escodegen"),
-  resolve(distDir, "external/escodegen"),
-);
+for (const file of ["escodegen.browser.js", "LICENSE.BSD", "LICENSE.source-map"]) {
+  const relativePath = `external/escodegen/${file}`;
+  await copyRecursive(resolve(rootDir, relativePath), resolve(distDir, relativePath));
+}
 
 for (const packageName of frontendPackages) {
+  const packageRoot = resolve(rootDir, "node_modules", packageName);
+  const developmentDirs = ["demo", "docs", "examples", "test", "tests"].map((name) => resolve(packageRoot, name));
   await copyRecursive(
-    resolve(rootDir, "node_modules", packageName),
+    packageRoot,
     resolve(distDir, "node_modules", packageName),
+    (source) => !developmentDirs.includes(source),
   );
 }
 

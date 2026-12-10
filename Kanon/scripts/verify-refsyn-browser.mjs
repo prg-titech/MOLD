@@ -8,7 +8,7 @@ const refsynDir = process.env.REFSYN_DIR
   ? resolve(process.env.REFSYN_DIR)
   : resolve(rootDir, "..");
 
-const fixturePath = resolve(rootDir, "json/refsyn-insert-request.json");
+const fixturePath = resolve(rootDir, "scripts/fixtures/refsyn-insert-request.json");
 const wasmJsPath = resolve(refsynDir, "web/pkg/refsyn.js");
 const wasmPath = resolve(refsynDir, "web/pkg/refsyn_bg.wasm");
 const adapterPath = resolve(refsynDir, "runtime/refsyn-escher-adapter.mjs");
