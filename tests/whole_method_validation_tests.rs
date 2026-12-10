@@ -78,7 +78,7 @@ async fn http_validates_demonstrated_return_values() {
 
 fn obj_class_source(case: &str) -> String {
     let program = std::fs::read_to_string(format!(
-        "{}/docs/evaluation_cases/{case}/target_program.js",
+        "{}/tests/data/list_methods/{case}/target_program.js",
         env!("CARGO_MANIFEST_DIR")
     ))
     .unwrap();
@@ -206,7 +206,7 @@ async fn untyped_numeral_literals_are_not_adopted_as_numbers() {
     let payload: Value = serde_json::from_str(
         &std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/docs/evaluation_cases/append/mold_payload.json"
+            "/tests/data/list_methods/append/mold_payload.json"
         ))
         .unwrap(),
     )
@@ -237,7 +237,7 @@ async fn saved_evaluation_cases_are_adopted_after_validation() {
     for case in ["append", "insert_general", "popBack", "prepend", "setAt"] {
         let payload: Value = serde_json::from_str(
             &std::fs::read_to_string(format!(
-                "{}/docs/evaluation_cases/{case}/mold_payload.json",
+                "{}/tests/data/list_methods/{case}/mold_payload.json",
                 env!("CARGO_MANIFEST_DIR")
             ))
             .unwrap(),
@@ -260,13 +260,15 @@ async fn saved_evaluation_cases_are_adopted_after_validation() {
     }
 }
 
+/// The original append and popBack recordings omit the shortest supported list.
+/// The differential checks include a demonstration at that boundary.
 async fn adopted(case: &str) -> SynthesisResponse {
+    let path = match case {
+        "append" | "popBack" => format!("tests/generated/payloads/{case}.json"),
+        _ => format!("tests/data/list_methods/{case}/mold_payload.json"),
+    };
     let payload: Value = serde_json::from_str(
-        &std::fs::read_to_string(format!(
-            "{}/docs/evaluation_cases/{case}/mold_payload.json",
-            env!("CARGO_MANIFEST_DIR")
-        ))
-        .unwrap(),
+        &std::fs::read_to_string(format!("{}/{path}", env!("CARGO_MANIFEST_DIR"))).unwrap(),
     )
     .unwrap();
     let response = run(with_typed_pre_state(
