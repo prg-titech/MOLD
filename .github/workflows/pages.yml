@@ -62,6 +62,9 @@ jobs:
       - name: Runtime tests
         run: node --test runtime/*.test.mjs
 
+      - name: Check list synthesis
+        run: node --test tests/js/list-synthesis.test.mjs
+
       - name: Build MOLD WebAssembly
         run: node web/scripts/build-wasm.mjs
 

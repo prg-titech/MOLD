@@ -889,3 +889,44 @@ fn running_out_of_search_steps_is_not_reported_as_a_contradiction() {
     assert!(error.contains("10000 steps"), "{error}");
     assert!(!error.contains("every correspondence"), "{error}");
 }
+
+#[test]
+fn insert_arguments_and_pre_call_heap_become_an_escher_example() {
+    use refsyn::{synthesize_core, SynthesisCoreOptions};
+
+    let request: SynthesisRequest =
+        serde_json::from_str(include_str!("data/paper_insert.json")).unwrap();
+
+    let converted = synthesize_core(request, SynthesisCoreOptions::default()).unwrap();
+    let task_json = converted.task_json.unwrap();
+    let tasks: Json = serde_json::from_str(&task_json).unwrap();
+
+    let task = &tasks[0];
+    let input = &task["examples"][0][0];
+    let output = &task["examples"][0][1];
+
+    assert_eq!(task["name"], json!("insert_h0"));
+    assert_eq!(input[0], json!({"ref": 0}));
+    assert_eq!(
+        input[2],
+        json!([
+            {"ref": 1}, {"ref": 2}, {"ref": -1}, {"ref": -1}
+        ])
+    );
+    assert_eq!(input[3], json!([39, 27, 53, {"error": true}]));
+    assert_eq!(input[4], json!(0));
+    assert_eq!(input[5], json!(89));
+    assert_eq!(input[6], json!({"ref": 3}));
+    assert_eq!(output, &json!(89));
+}
+
+#[test]
+fn set_val_uses_the_same_mapping_with_and_without_hole_constraints() {
+    let raw: Json =
+        serde_json::from_str(include_str!("data/list_methods/setVal_request.json")).unwrap();
+    let recording = demonstration::read(&request(raw.clone())).unwrap();
+    let graphs = graphs(raw).unwrap();
+    let params = &recording.demonstrations[0].param_names;
+    let (chosen, _, _) = align_consistently(&recording, &graphs, params).unwrap();
+    assert_eq!(chosen, align_all(&graphs).unwrap());
+}
